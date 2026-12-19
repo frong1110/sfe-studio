@@ -77,6 +77,7 @@
 - [x] Phase 6 슬라이스 1 — 앱 아이콘(자체 제작 SVG, 게임 자산 미사용; `tools/make_icon.py`로 `packaging/icon.ico` 생성), 창 아이콘, EXE 버전 리소스(Windows 빌드 시 `__version__`에서 생성), 설정의 정보·라이선스 카드(GPL 고지·무보증·비공식 안내·소스 링크·라이선스 전문), LICENSE 동봉, selftest에 번들 자산 검사 추가. **Linux에서 PyInstaller 빌드와 빌드 결과물 selftest 통과(exit 0)를 확인했으나 아이콘·버전 리소스·Windows EXE는 Windows에서만 적용/검증 가능 — 미검증.** 남은 Phase 6: 릴리스 워크플로(태그→Release), onedir/onefile 비교, Windows 수동 테스트 체크리스트·사용자 문서.
 - [x] Phase 6 슬라이스 2 — 릴리스 워크플로(`.github/workflows/release.yml`: 태그 vX.Y.Z → lint·테스트 → Windows 빌드 → EXE selftest → zip+sha256 → Release; 게시 job만 `contents: write`, 태그·버전 불일치 시 중단, `workflow_dispatch`는 게시 없는 드라이런), onedir 채택 결정(ARCHITECTURE), README 전면 개정, `docs/USER_GUIDE.md`, `docs/WINDOWS_TEST_CHECKLIST.md`, 워크플로 구조 테스트. **중대 발견: `.gitignore`의 `.*` 규칙 때문에 기존 `ci.yml`이 저장소에 올라간 적이 없어 CI가 한 번도 실행되지 않았음 → 규칙 수정(`!.github/`)으로 이번에 처음 올라감.** 워크플로는 GitHub에서 한 번도 실행되지 않았고 실행 결과를 여기서 볼 수 없어 **전부 미검증**(문법·구조 테스트만 통과). 남은 것: Actions 첫 실행 결과 확인과 실패 수정, Windows 수동 테스트(체크리스트).
 - [x] Phase 6 슬라이스 3 — **첫 실제 CI 실행·Windows 검증**: GitHub Actions(2026-12-19) Linux Python 3.10/3.12/3.13 통과, **Windows(windows-latest, Python 3.12): 테스트 275건 통과·3건 건너뜀, PyInstaller onedir 빌드 성공, 빌드된 EXE `--selftest` 종료 코드 0** (한글 경로 포함 selftest 시나리오). 이 과정에서 실제 Windows 버그 발견·수정: 업스트림 `SaveFile.to_dict()`의 `date*.timestamp()`가 Windows에서 1970년 이전·epoch 날짜에 `OSError [22]`를 내 저장 검증(`serialize_verified`)·JSON 내보내기가 실패 → `save_service.save_to_dict`로 우회(업스트림 무수정). 또 테스트가 모달 대화상자에서 무한 대기하던 문제(`QMessageBox.exec` 비차단화)와 CI 타임아웃(job 45분, 테스트당 90초) 추가. 남은 미검증: GUI를 실제로 띄운 Windows 수동 확인(체크리스트), 아이콘·버전 리소스 표시, 백신/SmartScreen, 실제 세이브·게임·서버.
+- [x] Phase 6 슬라이스 4 — `release.yml` 드라이런(`workflow_dispatch`, 2026-12-19) 성공: 검증(Linux 테스트)·Windows 빌드·EXE selftest 통과, 아티팩트 zip 약 56MB 생성, 게시 job은 의도대로 건너뜀(Release 0건). 태그 푸시로 실제 게시는 아직 하지 않음(사용자 확인 대기).
 - [x] 슬라이스 10 — 미션(완료/완료+수령/미완료, 필요 횟수 자동 기입), 골드 패스 적용/제거(원본 메서드를 복사본에 실행해 차이만 추적 편집; 경고·확인창, 기본 위험 고지). 합성 세이브 테스트만. 기타 페이지 항목은 이것으로 모두 이식. 테스트 네트워크 차단 fixture 추가
 - [x] 슬라이스 9 — 적 도감(검색·도감 유효 목록 필터·선택/전체 해금·제거), 유저 랭크 보상(수령 표시만 변경, 랭크 초과 항목 수정) (`service/features/misc_data.py`, `gui/pages/misc.py`). 합성 세이브 테스트만. 유저 랭크는 원본 `calculate_user_rank` 사용. 남은 기타: 골드 패스, 미션. 참고: 테스트 중 외부 접속 시도의 원인은 테스트 종료 후 남은 워커 스레드가 monkeypatch 해제 뒤 실제 로더를 실행한 것으로 확인 → 슬라이스 10에서 `tests/conftest.py`에 네트워크 차단 fixture 추가(`SFE_INTEGRATION=1` 제외)
 - [x] 슬라이스 8 — 해금 슬롯 수, 도박 이벤트 초기화(확인창), 메달 획득/제거(검색·이름은 게임 데이터) (`service/features/misc_data.py`, `gui/pages/misc.py`). 합성 세이브 테스트만. 남은 기타: 적 도감, 유저 랭크 보상, 골드 패스, 미션
@@ -106,5 +107,5 @@
 ## 이 세션에서 실행하지 못한 검증
 - Windows 환경 전반(PyInstaller, 한글 경로, DPI)
 - 실제 사용자 세이브 파싱(샘플 없음)
-- `release.yml`(태그 릴리스) 실행 결과 — 아직 태그를 만들지 않아 미실행(`ci.yml`은 슬라이스 3에서 실행·통과 확인)
+- `release.yml` 태그 게시 경로(Release 생성) — 드라이런은 통과, 게시 job은 미실행(`ci.yml`은 슬라이스 3에서 실행·통과 확인)
 - 실제 서버 연동(`ponosgames.com`), 게임 안에서의 편집 결과, Windows 백신 오탐·SmartScreen, EXE 아이콘·버전 리소스
