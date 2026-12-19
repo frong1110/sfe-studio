@@ -2,6 +2,8 @@
 
 BCSFE Studio의 변경 이력입니다. 원본 BCSFE의 이력은 [docs/upstream/CHANGELOG.md](docs/upstream/CHANGELOG.md)에 있습니다.
 
+- Windows에서 저장 검증·JSON 내보내기가 실패할 수 있던 문제 수정(실제 Windows CI에서 발견); CI가 Windows 테스트·EXE 빌드·selftest까지 통과
+
 - 릴리스 자동화 워크플로, 사용자 가이드, Windows 테스트 체크리스트 추가; README 개정; CI 워크플로가 저장소에 올라가지 않던 .gitignore 문제 수정
 
 - 앱 아이콘·EXE 버전 정보 추가, 설정에 정보·라이선스(GPL) 화면 추가
