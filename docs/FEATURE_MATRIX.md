@@ -22,7 +22,7 @@
 | `np` | `cli/edits/basic_items.py:176` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | -; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
 | `leadership` | `cli/edits/basic_items.py:185` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | -; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
 | `100_million_tickets` | `cli/edits/basic_items.py:61` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | 경고 문구 유지; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
-| `event_tickets` | `cli/edits/event_tickets.py:35` | 설계 완료 | `currency` | - | 서버 이벤트 데이터 필요(네트워크) |
+| `event_tickets` | `cli/edits/event_tickets.py:35` | 구현 완료 | `service/features/event_tickets.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 모의 서버로만 테스트. 이벤트 데이터는 익명 임시 계정으로 내려받음 |
 | `treasure_chests` | `cli/edits/basic_items.py:247` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 재화 페이지가 아닌 '아이템 관리'에 배치. 상자 수는 세이브 기준 |
 
 ## 아이템 관리 (`gui/pages/items.py`) — Phase 4
@@ -107,7 +107,7 @@
 |---|---|---|---|---|---|
 | `save_save / save_save_file / 문서 폴더 저장` | `cli/save_management.py:15,38` | 테스트 완료 | `gui/main_window.py`, `service/save_service.py` | `tests/unit/test_save_session.py`, `tests/gui/test_main_window.py` | 원본 `to_file`은 예외를 삼킴 → 서비스에서 원자적 저장으로 대체. '문서 폴더 저장'은 '다른 이름으로 저장'으로 대체. 저장 시 managed item 업로드 확인(`upload_items_checker`)은 서버 연동(Phase 4)에서 구현 |
 | `export_save / load_save (JSON)` | `cli/save_management.py:235,488; cli/main.py:~230` | 테스트 완료 | `gui/pages/save_manager.py`, `service/json_io.py` | `tests/unit/test_json_io.py`, `tests/gui/test_pages.py` | 인증 정보는 기본 제외(옵트인 시 경고 확인). 가져오기는 열린 세이브를 건드리지 않고 새 파일에 원자적으로 쓰며 되읽기 검증·기존 파일 백업. JSON 왕복 시 튜플→리스트 차이는 검증에서 정규화(upstream from_dict 특성). 합성 세이브만 테스트, 게임 내 동작 미확인 |
-| `convert_region / convert_version` | `cli/save_management.py:504,516` | 설계 완료 | `save_manager` | - | 위험 작업: 백업 후 실행, 경고 |
+| `convert_region / convert_version` | `cli/save_management.py:504,516` | 구현 완료 | `gui/pages/save_manager.py`, `service/convert.py` | `tests/unit/test_convert.py`, `tests/gui/test_pages.py` | 버전 변환은 원본과 동일(set_gv). 리전 변환은 set_cc까지만: 원본의 서버 `create_new_account` 단계는 D1 승인 전이라 미실행 → 리전 변환 세이브는 게임에서 거부될 수 있음(경고 표시). 적용 전 복사본 시험(직렬화→재파싱 검증)·디스크 백업·확인 체크박스+확인창·실행 취소 가능. 합성 세이브만 테스트, 게임 내 동작 미확인, 서버 단계 때문에 '테스트 완료'로 표기하지 않음 |
 | `세이브 파일 선택/최근 세이브/ADB·루트·Waydroid에서 가져오기` | `cli/save_management.py, cli/recent_saves.py, core/io/adb_handler.py` | 보류 | `save_manager` | - | Windows 사용자 대상 우선순위 낮음. ADB는 후속 단계에서 검토 |
 | `adb_push / adb_push_rerun / root_push / root_push_rerun` | `cli/save_management.py:118-217` | 보류 | `save_manager` | - | ADB(Windows 가능)만 Phase 4 이후 검토. root/Waydroid는 Windows 비대상 |
 
@@ -115,10 +115,10 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `save_upload` | `cli/save_management.py:66` | 설계 완료 | `account` | - | 공식 서버 통신. 위험 고지·동의 후 사용 |
-| `unban_account` | `cli/save_management.py:90` | 설계 완료 | `account` | - | 밴 해제(서버 통신). 위험 고지·동의 필요 |
-| `upload_items` | `cli/save_management.py:250` | 설계 완료 | `account` | - | 서버에 아이템 업로드. 동일 |
-| `inquiry_code / password_refresh_token` | `cli/edits/basic_items.py:321,332` | 설계 완료 | `account` | - | 민감정보: 로그 마스킹 필수, 기본은 가림 표시 |
+| `save_upload` | `cli/save_management.py:66` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py`, `tests/gui/test_pages.py` | 모의 서버로만 테스트. 실제 서버 동작 미검증. 기본 꺼짐+동의, 복사본에서 실행 후 성공 시에만 반영 |
+| `unban_account` | `cli/save_management.py:90` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 새 계정 생성(문의 코드·토큰 교체). 모의 서버 테스트만 |
+| `upload_items` | `cli/save_management.py:250` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 모의 서버 테스트만 |
+| `inquiry_code / password_refresh_token` | `cli/edits/basic_items.py:321,332` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 가림 표시·로그 마스킹·JSON 내보내기에서 제외(order_ids 내 토큰 포함) |
 
 ## 편집기 자체 (`gui/pages/settings.py`) — Phase 2/5
 

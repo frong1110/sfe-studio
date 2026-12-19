@@ -36,10 +36,12 @@ from bcsfe_studio.gui.theme import build_qss, palette
 from bcsfe_studio.gui.theme.tokens import SPACE
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.backup_service import BackupService
+from bcsfe_studio.service.convert import ConvertService
 from bcsfe_studio.service.core_config import CoreConfigService
 from bcsfe_studio.service.errors import StudioError
 from bcsfe_studio.service.features.cats import CatService
 from bcsfe_studio.service.features.currency import CurrencyService
+from bcsfe_studio.service.features.event_tickets import EventTicketService
 from bcsfe_studio.service.features.flags import FlagService
 from bcsfe_studio.service.features.gamoto import GamotoService
 from bcsfe_studio.service.features.items import BattleItemService, ItemListService
@@ -52,6 +54,7 @@ from bcsfe_studio.service.features.special_stages import SpecialStageService
 from bcsfe_studio.service.features.storage import StorageService
 from bcsfe_studio.service.features.story import StoryService
 from bcsfe_studio.service.recovery import RecoveryService
+from bcsfe_studio.service.server import ServerGate, ServerService
 from bcsfe_studio.service.session import SessionContext
 from bcsfe_studio.settings import Settings
 
@@ -60,7 +63,7 @@ log = logging.getLogger(__name__)
 DRAFT_DELAY_MS = 5000      # recovery draft is written this long after the last edit
 
 NAV = ["dashboard", "currency", "cats", "stages", "treasures", "items", "misc",
-       "save_manager", "settings"]
+       "account", "save_manager", "settings"]
 TOP = ("open", "save", "save_as", "backup", "undo", "redo")
 
 
@@ -91,6 +94,9 @@ class MainWindow(QMainWindow):
                               StorageService(session),
                               OrbService(session),
                               CoreConfigService(),
+                              ConvertService(session),
+                              ServerService(session, ServerGate(settings)),
+                              EventTicketService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
         self.resize(1180, 760)
@@ -198,7 +204,7 @@ class MainWindow(QMainWindow):
         c = self.ctx
         for page in (
             P.DashboardPage(c), P.CurrencyPage(c), P.CatsPage(c), P.StagesPage(c),
-            P.TreasuresPage(c), P.ItemsPage(c), P.MiscPage(c), P.SaveManagerPage(c),
+            P.TreasuresPage(c), P.ItemsPage(c), P.MiscPage(c), P.AccountPage(c), P.SaveManagerPage(c),
             P.SettingsPage(c, self._set_theme, self._set_language),
         ):
             self.pages[page.key] = page

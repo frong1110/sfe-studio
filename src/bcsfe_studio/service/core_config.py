@@ -15,7 +15,7 @@ not applicable to the GUI / not used by ported code:
   CLEAR_TUTORIAL_ON_LOAD (Studio never edits on open; there is an explicit button instead)
 deliberately NOT exposed:
   IGNORE_PARSE_ERROR (Studio forces it off in memory when opening: partial loads can corrupt
-  saves), STRICT_BAN_PREVENTION (server feature, waits for ROADMAP D1).
+  saves), (STRICT_BAN_PREVENTION is exposed since D1: server feature, used by the Account page).
 """
 
 from __future__ import annotations
@@ -43,6 +43,7 @@ SETTINGS: tuple[CoreSetting, ...] = (
     CoreSetting("FORCE_LANG_GAME_DATA", "bool"),
     CoreSetting("MAX_REQUEST_TIMEOUT", "int", lo=1, hi=600),
     CoreSetting("GAME_DATA_REPO", "str", danger=True),
+    CoreSetting("STRICT_BAN_PREVENTION", "bool", danger=True),
 )
 BY_NAME = {s.name: s for s in SETTINGS}
 

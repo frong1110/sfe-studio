@@ -8,10 +8,12 @@ from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QPushButton,
     QSpinBox,
     QTableWidget,
@@ -84,6 +86,31 @@ class SaveManagerPage(Page):
         jbar.addStretch(1)
         jcard.body.addLayout(jbar)
         self.root.addWidget(jcard)
+
+        ccard = Card(tr("convert.title"))
+        cwarn = QLabel(tr("convert.warning"))
+        cwarn.setObjectName("muted")
+        cwarn.setWordWrap(True)
+        ccard.body.addWidget(cwarn)
+        self.convert_info = QLabel()
+        ccard.body.addWidget(self.convert_info)
+        self.convert_ack = QCheckBox(tr("convert.ack"))
+        ccard.body.addWidget(self.convert_ack)
+        crow = QHBoxLayout()
+        self.region_box = QComboBox()
+        self.btn_region = QPushButton(tr("convert.region"))
+        self.version_edit = QLineEdit()
+        self.version_edit.setPlaceholderText("16.0.0")
+        self.version_edit.setMaximumWidth(120)
+        self.btn_version = QPushButton(tr("convert.version"))
+        for w in (self.region_box, self.btn_region, self.version_edit, self.btn_version):
+            crow.addWidget(w)
+        crow.addStretch(1)
+        ccard.body.addLayout(crow)
+        self.root.addWidget(ccard)
+        self.convert_ack.toggled.connect(lambda _v: self._convert_state())
+        self.btn_region.clicked.connect(self._convert_region)
+        self.btn_version.clicked.connect(self._convert_version)
         self.btn_export.clicked.connect(self._export_json)
         self.btn_import.clicked.connect(self._import_json)
 
@@ -140,6 +167,53 @@ class SaveManagerPage(Page):
         self.ctx.notify(tr("save.manager.restored", name=target.name))
         if s.path is not None and target == s.path:
             self.ctx.reload_open_save()
+        self.refresh()
+
+    def _convert_state(self) -> None:
+        has = self.ctx.session.has_save
+        ok = has and self.convert_ack.isChecked()
+        for w in (self.region_box, self.btn_region, self.version_edit, self.btn_version):
+            w.setEnabled(ok)
+        self.convert_ack.setEnabled(has)
+        if not has:
+            self.convert_ack.setChecked(False)
+            self.convert_info.setText("")
+            return
+        cc, gv = self.ctx.convert.current()
+        self.convert_info.setText(tr("convert.current", cc=cc.upper(), gv=gv))
+        if self.region_box.count() == 0:
+            from bcsfe_studio.service.convert import regions
+            for r in regions():
+                self.region_box.addItem(r.upper(), r)
+
+    def _convert_region(self) -> None:
+        cc = self.region_box.currentData()
+        if not self.ctx.session.has_save or cc is None:
+            return
+        if not confirm(self, tr("convert.region_confirm", cc=str(cc).upper())):
+            return
+        try:
+            changed = self.ctx.convert.convert_region(cc)
+        except StudioError as e:
+            show_error(self, e)
+            return
+        self.ctx.notify(tr("convert.done_region", cc=str(cc).upper()) if changed
+                        else tr("convert.nochange"))
+        self.refresh()
+
+    def _convert_version(self) -> None:
+        text = self.version_edit.text()
+        if not self.ctx.session.has_save or not text.strip():
+            return
+        if not confirm(self, tr("convert.version_confirm", gv=text.strip())):
+            return
+        try:
+            changed = self.ctx.convert.convert_version(text)
+        except StudioError as e:
+            show_error(self, e)
+            return
+        self.ctx.notify(tr("convert.done_version", gv=text.strip()) if changed
+                        else tr("convert.nochange"))
         self.refresh()
 
     def _start_dir(self) -> Path:
@@ -204,3 +278,4 @@ class SaveManagerPage(Page):
         self.empty.setVisible(not self.infos)
         self.table.setVisible(bool(self.infos))
         self._sel_changed()
+        self._convert_state()

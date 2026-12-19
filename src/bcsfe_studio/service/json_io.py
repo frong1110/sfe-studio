@@ -55,11 +55,17 @@ def _verified_bytes(save: Any) -> bytes:
 
 
 def export_dict(save: Any, include_credentials: bool = False) -> dict[str, Any]:
+    from bcsfe_studio.service.server import is_secret_order_id
+
     data: dict[str, Any] = save.to_dict()
     if not include_credentials:
         for k in SENSITIVE_KEYS:
             if k in data:
                 data[k] = ""
+        # upstream keeps its server password / auth token / save key inside the save's order_ids
+        if isinstance(data.get("order_ids"), list):
+            data["order_ids"] = [x for x in data["order_ids"]
+                                 if not (isinstance(x, str) and is_secret_order_id(x))]
     return data
 
 
