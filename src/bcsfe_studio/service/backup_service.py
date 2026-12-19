@@ -17,7 +17,7 @@ from bcsfe_studio import paths
 from bcsfe_studio.service.errors import StudioError
 
 _NAME = re.compile(r"^(\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d)__([a-z\-]+)__([0-9a-f]{12})__(.*)\.bak$")
-LABELS = ("open", "pre-save", "manual", "pre-restore", "recovery")
+LABELS = ("open", "pre-save", "manual", "pre-restore", "recovery", "transfer")
 
 
 @dataclass(frozen=True)

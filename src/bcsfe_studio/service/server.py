@@ -29,6 +29,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import logging
+import re
 from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Any
@@ -165,6 +166,46 @@ def op_upload_save(save: Any) -> UploadResult:
     return UploadResult(result[0], result[1])
 
 
+_CODE_RX = re.compile(r"^[0-9A-Za-z]{4,32}$")
+_PIN_RX = re.compile(r"^[0-9A-Za-z]{3,12}$")
+
+
+def clean_transfer_codes(transfer_code: str, confirmation_code: str) -> tuple[str, str]:
+    tc, pin = transfer_code.strip().replace(" ", ""), confirmation_code.strip().replace(" ", "")
+    if not _CODE_RX.match(tc) or not _PIN_RX.match(pin):
+        raise StudioError("server.error.codes")
+    return tc, pin
+
+
+@dataclass
+class DownloadedSave:
+    data: bytes          # verified, serialized save (what will be written)
+    cc: str
+    game_version: str
+
+
+@_guarded
+def op_download_save(transfer_code: str, confirmation_code: str, cc: str,
+                     game_version: int) -> DownloadedSave:
+    """Receive a save from the server by transfer code + PIN. Touches no open save and writes no
+    file: the caller decides where it goes. The codes are never logged."""
+    from bcsfe import core
+    from bcsfe_studio.service.save_service import serialize_verified
+
+    tc, pin = clean_transfer_codes(transfer_code, confirmation_code)
+    country = core.CountryCode.from_code(cc)
+    gv = core.GameVersion(game_version)
+    with masked_server_logging():
+        handler, result = core.ServerHandler.from_codes(tc, pin, country, gv, print=False,
+                                                        save_backup=False)
+    if handler is None:
+        # (None, None) = no connection; (None, result) = the server refused the codes
+        raise StudioError("server.error.download" if result is not None
+                          else "server.error.network")
+    data = serialize_verified(handler.save_file)
+    return DownloadedSave(data, cc, handler.save_file.game_version.to_string())
+
+
 @_guarded
 def op_new_account(save: Any) -> None:
     with masked_server_logging():
@@ -222,6 +263,36 @@ class ServerService:
         if cmds:
             self.session.tracker.execute(Composite(label, list(cmds)))
         return len(cmds)
+
+    # --- receive a save by transfer code ---------------------------------------------------------
+    def require_download(self) -> None:
+        self.gate.require()
+
+    def store_download(self, dl: DownloadedSave, target: Any, backups: Any) -> Any:
+        """Write a downloaded save to a NEW/chosen file (never to the open save).
+
+        The received bytes are first kept in the backup folder (label `transfer`), an existing
+        target is backed up as `pre-save`, and the write is atomic.
+        """
+        from pathlib import Path
+
+        from bcsfe_studio.service.backup_service import atomic_write
+        from bcsfe_studio.service.save_service import parse_bytes
+
+        target = Path(target)
+        parse_bytes(dl.data)                                   # last check before touching disk
+        backups.create(dl.data, "transfer", target.name)
+        if target.exists():
+            try:
+                backups.create(target.read_bytes(), "pre-save", target.name)
+            except OSError as e:
+                raise StudioError("error.file.read", str(e), path=str(target)) from e
+        try:
+            atomic_write(target, dl.data)
+        except OSError as e:
+            raise StudioError("error.save.write_failed", str(e), path=str(target)) from e
+        log.info("downloaded save written to %s (%d bytes)", target.name, len(dl.data))
+        return target
 
     # --- tracked, local edits of the account fields ---------------------------------------------
     def account(self) -> tuple[str, str]:

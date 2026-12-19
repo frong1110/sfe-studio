@@ -241,3 +241,66 @@ def test_build_rows_and_edit(core, svc, session, mock, monkeypatch):
         t.set_amounts({99: 1})
     session.tracker.undo()
     assert save.event_capsules[1] == 3
+
+
+# --- receive a save by transfer code ------------------------------------------------------------
+@pytest.fixture
+def remote_save(core, mock):
+    sf = core.SaveFile(cc=core.CountryCode("en"), gv=core.GameVersion(150000))
+    sf.catfood = 4321
+    mock.transfer_save = sf.to_data().data
+    return mock
+
+
+def test_download_requires_the_gate(svc, core):
+    off = ServerService(svc.session, ServerGate(FakeSettings()))
+    with pytest.raises(StudioError) as e:
+        off.require_download()
+    assert e.value.message_key == "server.error.disabled"
+
+
+def test_download_by_codes_and_store_to_a_new_file(svc, remote_save, tmp_path):
+    from bcsfe_studio.service.save_service import parse_bytes
+
+    dl = srv.op_download_save(f" {ms.TRANSFER_CODE} ", ms.PIN, "en", 150000)
+    assert parse_bytes(dl.data).catfood == 4321
+    assert remote_save.hosts() == {ms.SAVE}
+    live_before = svc.session.save.catfood
+    target = tmp_path / "새 폴더" / "RECEIVED"
+    svc.store_download(dl, target, svc.session.backups)
+    assert parse_bytes(target.read_bytes()).catfood == 4321
+    assert svc.session.save.catfood == live_before and not svc.session.modified   # open save untouched
+    assert any(b.label == "transfer" for b in svc.session.backups.list())
+    svc.store_download(dl, target, svc.session.backups)                            # overwrite -> backup
+    assert any(b.label == "pre-save" for b in svc.session.backups.list())
+
+
+def test_download_wrong_codes_and_no_server(svc, remote_save):
+    with pytest.raises(StudioError) as e:
+        srv.op_download_save(ms.TRANSFER_CODE, "0000", "en", 150000)
+    assert e.value.message_key == "server.error.download"
+    with pytest.raises(StudioError) as e:
+        srv.op_download_save("bad code!", ms.PIN, "en", 150000)
+    assert e.value.message_key == "server.error.codes"
+    remote_save.fail.add("reception")
+    with pytest.raises(StudioError) as e:
+        srv.op_download_save(ms.TRANSFER_CODE, ms.PIN, "en", 150000)
+    assert e.value.message_key == "server.error.download"
+
+
+def test_download_never_logs_codes(svc, remote_save, caplog):
+    caplog.set_level(logging.DEBUG)
+    srv.op_download_save(ms.TRANSFER_CODE, ms.PIN, "en", 150000)
+    with pytest.raises(StudioError):
+        srv.op_download_save(ms.TRANSFER_CODE, "9999", "en", 150000)
+    text = caplog.text
+    assert ms.TRANSFER_CODE not in text and ms.PIN not in text
+    assert ms.PASSWORD not in text and ms.REFRESH_TOKEN not in text
+
+
+def test_downloaded_save_keeps_server_credentials_out_of_json_export(svc, remote_save, core):
+    from bcsfe_studio.service.save_service import parse_bytes
+
+    dl = srv.op_download_save(ms.TRANSFER_CODE, ms.PIN, "en", 150000)
+    d = export_dict(parse_bytes(dl.data))
+    assert ms.PASSWORD not in str(d) and ms.REFRESH_TOKEN not in str(d)
