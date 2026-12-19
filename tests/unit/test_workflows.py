@@ -41,7 +41,9 @@ def test_release_gates_publishing_on_every_earlier_job():
     assert "tags" in _triggers(doc)["push"] and "workflow_dispatch" in _triggers(doc)
     assert jobs["build-windows"]["needs"] == "verify"
     assert jobs["publish"]["needs"] == "build-windows"
-    assert "refs/tags/v" in jobs["publish"]["if"]                      # never from a branch/dry run
+    cond = jobs["publish"]["if"]
+    assert "refs/tags/v" in cond and "publish_tag" in cond             # never from a plain dry run
+    assert "gh release upload" in str(jobs["publish"]["steps"])        # existing (web-made) release
     assert doc["permissions"] == {"contents": "read"}                  # default: read-only
     writers = [k for k, j in jobs.items() if j.get("permissions", {}).get("contents") == "write"]
     assert writers == ["publish"]                                      # only the publish job writes
