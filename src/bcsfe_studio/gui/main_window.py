@@ -33,7 +33,7 @@ from bcsfe_studio.service.features.cats import CatService
 from bcsfe_studio.service.features.currency import CurrencyService
 from bcsfe_studio.service.features.flags import FlagService
 from bcsfe_studio.service.features.gamoto import GamotoService
-from bcsfe_studio.service.features.items import ItemListService
+from bcsfe_studio.service.features.items import BattleItemService, ItemListService
 from bcsfe_studio.service.features.maps import MapService
 from bcsfe_studio.service.features.misc_data import MiscService
 from bcsfe_studio.service.features.scores import ScoreService
@@ -65,6 +65,7 @@ class MainWindow(QMainWindow):
                               ScoreService(session),
                               GamotoService(session),
                               MiscService(session),
+                              BattleItemService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
         self.resize(1180, 760)
