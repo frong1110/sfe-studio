@@ -22,7 +22,7 @@
 | `np` | `cli/edits/basic_items.py:176` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | -; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
 | `leadership` | `cli/edits/basic_items.py:185` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | -; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
 | `100_million_tickets` | `cli/edits/basic_items.py:61` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | 경고 문구 유지; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
-| `event_tickets` | `cli/edits/event_tickets.py:35` | 설계 완료 | `currency` | - | 서버 이벤트 데이터 필요(네트워크) |
+| `event_tickets` | `cli/edits/event_tickets.py:35` | 구현 완료 | `service/features/event_tickets.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 모의 서버로만 테스트. 이벤트 데이터는 익명 임시 계정으로 내려받음 |
 | `treasure_chests` | `cli/edits/basic_items.py:247` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 재화 페이지가 아닌 '아이템 관리'에 배치. 상자 수는 세이브 기준 |
 
 ## 아이템 관리 (`gui/pages/items.py`) — Phase 4
@@ -115,10 +115,10 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `save_upload` | `cli/save_management.py:66` | 설계 완료 | `account` | - | 공식 서버 통신. 위험 고지·동의 후 사용 |
-| `unban_account` | `cli/save_management.py:90` | 설계 완료 | `account` | - | 밴 해제(서버 통신). 위험 고지·동의 필요 |
-| `upload_items` | `cli/save_management.py:250` | 설계 완료 | `account` | - | 서버에 아이템 업로드. 동일 |
-| `inquiry_code / password_refresh_token` | `cli/edits/basic_items.py:321,332` | 설계 완료 | `account` | - | 민감정보: 로그 마스킹 필수, 기본은 가림 표시 |
+| `save_upload` | `cli/save_management.py:66` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py`, `tests/gui/test_pages.py` | 모의 서버로만 테스트. 실제 서버 동작 미검증. 기본 꺼짐+동의, 복사본에서 실행 후 성공 시에만 반영 |
+| `unban_account` | `cli/save_management.py:90` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 새 계정 생성(문의 코드·토큰 교체). 모의 서버 테스트만 |
+| `upload_items` | `cli/save_management.py:250` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 모의 서버 테스트만 |
+| `inquiry_code / password_refresh_token` | `cli/edits/basic_items.py:321,332` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 가림 표시·로그 마스킹·JSON 내보내기에서 제외(order_ids 내 토큰 포함) |
 
 ## 편집기 자체 (`gui/pages/settings.py`) — Phase 2/5
 

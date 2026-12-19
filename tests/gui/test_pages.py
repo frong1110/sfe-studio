@@ -211,3 +211,33 @@ def test_convert_card_requires_acknowledgement(qtbot, win, save_file, monkeypatc
     page.region_box.setCurrentIndex(page.region_box.findData("kr"))
     page.btn_region.click()
     assert win.ctx.convert.current()[0] == "kr"
+
+
+def test_account_page_gate_and_upload(qtbot, win, save_file, monkeypatch):
+    from tests.support.mock_server import MockServer
+
+    page = win.pages["account"]
+    shown = []
+    monkeypatch.setattr("bcsfe_studio.gui.pages.account.show_error", lambda _p, e: shown.append(e))
+    monkeypatch.setattr("bcsfe_studio.gui.pages.account.confirm", lambda *a: True)
+    codes = []
+    monkeypatch.setattr(type(page), "_show_codes", lambda self, res: codes.append(res))
+    open_and_wait(qtbot, win, save_file)
+    win.session.save.inquiry_code = "OLDIQ12345"
+    mock = MockServer().install(monkeypatch)   # after opening: opening may probe game-data hosts
+    page.refresh()
+    assert not page.btn_upload.isEnabled() and not page.btn_tickets.isEnabled()   # gate off
+    page._upload()                                                    # bypass disabled button
+    assert shown and shown[-1].message_key == "server.error.disabled" and mock.requests == []
+    page._enable()
+    assert page.btn_upload.isEnabled() and win.ctx.server.gate.policy().allowed
+    page.btn_upload.click()
+    qtbot.waitUntil(lambda: bool(codes), timeout=10000)
+    assert win.session.modified and mock.requests
+    # credentials are masked on screen until revealed
+    iq = win.ctx.server.account()[0]
+    assert iq and page.field_edits["inquiry_code"].text() != iq
+    page._toggle_reveal()
+    assert page.field_edits["inquiry_code"].text() == iq
+    page._disable()
+    assert not page.btn_upload.isEnabled()
