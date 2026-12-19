@@ -124,7 +124,7 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `config (21개 ConfigKey)` | `core/io/config.py:469` | 설계 완료 | `settings` | - | 설정 UI로 전부 노출; GUI 전용 설정은 별도 파일 |
+| `config (21개 ConfigKey)` | `core/io/config.py:469` | 테스트 완료 | `gui/pages/pages.py`(SettingsPage), `service/core_config.py` | `tests/unit/test_core_config.py`, `tests/gui/test_pages.py` | 21개 키 전수 매핑(core_config.py 독스트링): 노출 7(DISABLE_MAXES·RESET_CAT_DATA·SET_CAT_CURRENT_FORMS·UNLOCK_CAT_ON_EDIT·FORCE_LANG_GAME_DATA·MAX_REQUEST_TIMEOUT·GAME_DATA_REPO), 앱 자체 설정으로 대체 4(LOCALE·THEME·MAX_BACKUPS·REMOVE_BAN_MESSAGE_ON_LOAD), CLI/ADB 전용·미사용 8, 의도적 비노출 2(IGNORE_PARSE_ERROR=항상 끔, STRICT_BAN_PREVENTION=서버 기능 D1 대기). 위험 항목은 확인창. 설정 페이지는 스크롤 영역으로 변경 |
 | `update_external (업데이트·외부 locale/theme)` | `core/__init__.py:359` | 보류 | `settings` | - | PyPI 자동업데이트(`Updater`)는 EXE 환경에 부적합 → GitHub Releases 확인으로 대체 검토 |
 | `manage_game_data` | `core/__init__.py:376` | 테스트 완료 | `gui/pages/game_data_card.py`(설정), `service/game_data.py` | `tests/unit/test_game_data_service.py`, `tests/gui/test_game_data_card.py`, `tests/contract/test_game_data_integration.py`(opt-in, KR 16.0.0 실다운로드) | 목록/받기/삭제/오래된 팩 정리/세이브 버전 불일치 경고. 안전 압축 해제(data 필터)·원자적 교체. KR 외 리전 실다운로드 미실행 |
 | `locale/theme 추가·편집` | `core/io/config.py:259-466` | 보류 | `settings` | - | GUI 자체 i18n/테마 시스템으로 대체. 기존 locale은 게임 용어 참조용으로만 사용 |
