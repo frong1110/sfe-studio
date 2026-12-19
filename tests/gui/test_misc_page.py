@@ -22,6 +22,8 @@ def page(qtbot, win, save_file, monkeypatch):
                         lambda s: {"names": ["고양이", "", "멍멍이", "꿀꿀이"], "valid": [0, 2]})
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_rank_gifts",
                         lambda s: [(0, 10, "냥코 캔 100"), (1, 20, "고양이 눈"), (2, 999, "먼 보상")])
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_missions",
+                        lambda s: [(1, "고양이 3마리 모으기", 3), (2, "스테이지 클리어", 1)])
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_medal_names",
                         lambda s: {0: ("첫 메달", "조건A"), 2: ("둘째", "조건B")})
     open_and_wait(qtbot, win, save_file)
@@ -149,3 +151,28 @@ def test_rank_rewards_tab(page, win, monkeypatch):
     assert win.ctx.misc.rank_claimed()[0] is True
     r.btn_fix.click()                                # reward 2 (rank 999 > 25) unclaimed
     assert win.ctx.misc.rank_claimed() == [True, True, False]
+
+
+def test_missions_tab(page, win):
+    m = win.session.save.missions
+    m.clear_states, m.requirements = {1: 0, 2: 4}, {}
+    t = page.missions
+    t.refresh()
+    _wait(t, lambda: t.list.count() == 2)
+    t.list.item(0).setCheckState(Qt.CheckState.Checked)
+    t.btn_a.click()
+    assert m.clear_states[1] == 2 and m.requirements[1] == 3
+    assert t.list.item(0).text().startswith("🎁")
+
+
+def test_gold_pass_buttons(page, win, monkeypatch):
+    d = page.data
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.confirm", lambda *a, **k: False)
+    d.btn_gp.click()
+    assert win.ctx.misc.gold_pass_id() != 4321
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.confirm", lambda *a, **k: True)
+    d.gp_id.setValue(4321)
+    d.btn_gp.click()
+    assert win.ctx.misc.gold_pass_id() == 4321 and "4321" in d.gp_info.text()
+    d.btn_gp_off.click()
+    assert win.ctx.misc.gold_pass_id() == -1

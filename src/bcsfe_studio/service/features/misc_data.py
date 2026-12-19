@@ -190,6 +190,61 @@ class MiscService:
                 plan.set(f"misc.rank.{idx}", *_attr(rewards[idx], "claimed"), False)
         return self._run("rank_fix", plan)
 
+    # --- missions (upstream Missions.edit_missions) -----------------------------------------------
+    MISSION_STATES = {"reward": 2, "claimed": 4, "reset": 0}
+
+    def mission_states(self) -> dict[int, int]:
+        return {int(k): int(v) for k, v in self.save.missions.clear_states.items()}
+
+    def set_missions(self, ids: list[int], mode: str, progress: dict[int, int]) -> int:
+        """mode: 'reward' (state 2, reward waiting), 'claimed' (state 4), 'reset' (state 0,
+        requirement 0 when present). `progress` = required count per mission id (game data)."""
+        if mode not in self.MISSION_STATES:
+            raise StudioError("error.value.range", mode, min=0, max=0)
+        m = self.save.missions
+        plan = _Plan()
+        for i in ids:
+            if i not in m.clear_states:
+                raise StudioError("error.value.range", str(i), min=0, max=0)
+            plan.set(f"misc.mission.{i}.state", *_dict_item(m.clear_states, i),
+                     self.MISSION_STATES[mode])
+            if mode == "reset":
+                if i in m.requirements:
+                    plan.set(f"misc.mission.{i}.req", *_dict_item(m.requirements, i), 0)
+            elif i in progress:
+                plan.set(f"misc.mission.{i}.req", *_dict_item(m.requirements, i), progress[i])
+        return self._run("missions", plan, len(ids))
+
+    # --- gold pass (upstream NyankoClub.get_gold_pass / remove_gold_pass) -------------------------
+    def gold_pass_id(self) -> int:
+        return int(self.save.officer_pass.gold_pass.officer_id)
+
+    def _gold_pass_apply(self, label: str, fn: Callable[[Any, Any], None]) -> int:
+        """Run an upstream gold-pass method on copies, then record only the differences."""
+        from types import SimpleNamespace
+
+        live = self.save.officer_pass.gold_pass
+        club = copy.deepcopy(live)
+        logins = copy.deepcopy(self.save.logins)
+        fn(club, SimpleNamespace(logins=logins))
+        plan = _Plan()
+        _diff(plan, "misc.goldpass", live, club)
+        real, fake = self.save.logins.get_login(5100), logins.get_login(5100)
+        if real is not None and fake is not None:
+            plan.set("misc.goldpass.login", *_attr(real, "count"), fake.count)
+        return self._run(label, plan)
+
+    def grant_gold_pass(self, officer_id: int | None = None, days: int = 30) -> int:
+        if days < 1 or days > 3650:
+            raise StudioError("error.value.range", str(days), min=1, max=3650)
+        oid = officer_id if officer_id is not None else random.randint(1, 2**16 - 1)
+        if oid < 1 or oid > I32_MAX:
+            raise StudioError("error.value.range", str(oid), min=1, max=I32_MAX)
+        return self._gold_pass_apply("gold_pass", lambda c, s: c.get_gold_pass(oid, days, s))
+
+    def remove_gold_pass(self) -> int:
+        return self._gold_pass_apply("gold_pass_remove", lambda c, s: c.remove_gold_pass(s))
+
     # --- fixes ----------------------------------------------------------------------------------
     def fix_gamatoto(self) -> int:
         plan = _Plan()
@@ -227,6 +282,18 @@ class MiscService:
         plan = _Plan()
         _diff(plan, "misc.fix.officer", live, tmp)
         return self._run("fix_officer", plan)
+
+
+_MISSING = object()
+
+
+def _dict_item(d: dict[int, int], key: int):
+    def set_(v: Any) -> None:
+        if v is _MISSING:
+            d.pop(key, None)
+        else:
+            d[key] = v
+    return (lambda: d.get(key, _MISSING)), set_
 
 
 def _cannons_eq(a: Any, b: Any) -> bool:
@@ -311,3 +378,33 @@ def load_rank_gifts(save: Any) -> list[tuple[int, int, str]]:
         text = re.sub(r"<[^>]*>", "", text.replace("<br>", " ")).strip()
         out.append((g.index, g.threshold, text))
     return sorted(out, key=lambda t: t[1])
+
+
+def load_missions(save: Any) -> list[tuple[int, str, int]]:
+    """Blocking. (mission id, name, required count) for the save's missions (as upstream)."""
+    import logging
+
+    from bcsfe import core
+    from bcsfe_studio.service.features.cats import ensure_game_data_repo
+
+    try:
+        ensure_game_data_repo()
+        names = core.core_data.get_mission_names(save).names
+        conds = core.core_data.get_mission_conditions(save).conditions
+    except Exception:
+        logging.getLogger(__name__).exception("mission data unavailable")
+        return []
+    if names is None or conds is None:
+        return []
+    out = []
+    for mid, name in names.items():
+        if mid not in save.missions.clear_states:
+            continue
+        c = conds.get(mid)
+        if not c:
+            continue
+        text = name.split("<br>")[0].replace("%d", str(c.progress_count))
+        if "%@" in text and len(c.conditions_value) > 2:
+            text = text.replace("%@", str(c.conditions_value[2]))
+        out.append((mid, text, c.progress_count))
+    return out
