@@ -9,6 +9,8 @@ from typing import Any
 
 from PySide6.QtWidgets import (
     QApplication,
+    QComboBox,
+    QFileDialog,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -70,7 +72,32 @@ class AccountPage(Page):
         self.btn_account = self._action_card(bl, "newaccount", self._new_account)
         self.btn_items = self._action_card(bl, "items", self._upload_items)
 
-        # --- event tickets ----------------------------------------------------------------------
+        # --- receive a save by transfer code --------------------------------------------------------
+        self.recv_card = Card(tr("account.receive.title"))
+        rt = QLabel(tr("account.receive.text"))
+        rt.setWordWrap(True)
+        rt.setObjectName("muted")
+        self.recv_card.body.addWidget(rt)
+        rform = QFormLayout()
+        self.recv_code = QLineEdit()
+        self.recv_pin = QLineEdit()
+        self.recv_pin.setEchoMode(QLineEdit.EchoMode.Password)
+        self.recv_region = QComboBox()
+        from bcsfe_studio.service.convert import regions
+        for cc in regions():
+            self.recv_region.addItem(cc.upper(), cc)
+        self.recv_version = QLineEdit("16.0.0")
+        rform.addRow(tr("account.receive.code"), self.recv_code)
+        rform.addRow(tr("account.receive.pin"), self.recv_pin)
+        rform.addRow(tr("account.receive.region"), self.recv_region)
+        rform.addRow(tr("account.receive.version"), self.recv_version)
+        self.recv_card.body.addLayout(rform)
+        self.btn_receive = QPushButton(tr("account.receive.button"))
+        self.btn_receive.clicked.connect(self._receive)
+        self.recv_card.body.addWidget(self.btn_receive)
+        bl.addWidget(self.recv_card)
+
+        # --- event tickets ---
         self.ticket_card = Card(tr("account.tickets.title"))
         hint = QLabel(tr("account.tickets.hint"))
         hint.setWordWrap(True)
@@ -152,8 +179,10 @@ class AccountPage(Page):
         self.state_label.setText(tr("account.state_on") if allowed else tr("account.state_off"))
         self.btn_enable.setVisible(not allowed)
         self.btn_disable.setVisible(allowed)
-        for b in (self.btn_upload, self.btn_account, self.btn_items, self.btn_tickets):
+        for b in (self.btn_upload, self.btn_account, self.btn_items, self.btn_tickets,
+                  self.btn_receive):
             b.setEnabled(allowed and has)
+        self.btn_receive.setEnabled(allowed and not self.ctx.tasks.busy)
         self.btn_tickets_apply.setEnabled(self.ctx.session.has_save and bool(self.rows))
         for b in (self.btn_reveal, self.btn_edit_fields):
             b.setEnabled(self.ctx.session.has_save)
@@ -221,6 +250,65 @@ class AccountPage(Page):
             self.ctx.notify(tr("account.items.done"))
 
         self._run("server.items", "account.items.confirm", srv.op_upload_items, ok)
+
+        # --- receive a save by transfer code ------------------------------------------------------------
+    def _receive(self) -> None:
+        from bcsfe_studio.service import server as srv
+        from bcsfe_studio.service.convert import parse_version
+
+        try:
+            self.ctx.server.require_download()
+            code, pin = srv.clean_transfer_codes(self.recv_code.text(), self.recv_pin.text())
+            gv = parse_version(self.recv_version.text())
+        except StudioError as e:
+            show_error(self, e)
+            self.refresh()
+            return
+        if not confirm(self, tr("account.receive.confirm")):
+            return
+        cc = self.recv_region.currentData()
+        self.ctx.notify(tr("account.working"))
+
+        def done(dl: Any) -> None:
+            if not isValid(self):
+                return
+            self.recv_code.clear()
+            self.recv_pin.clear()
+            self.ctx.notify(tr("account.receive.done"))
+            self._save_received(dl)
+            self.refresh()
+
+        def failed(e: BaseException) -> None:
+            if isValid(self):
+                self.ctx.notify(tr("status.ready"))
+                show_error(self, e)
+
+        ok = self.ctx.tasks.run("server.receive",
+                                lambda: srv.op_download_save(code, pin, cc, gv), done, failed)
+        if not ok:
+            self.ctx.notify(tr("status.busy"))
+
+    def _save_received(self, dl: Any) -> None:
+        """Ask where to store the received save (never the open one) and offer to open it."""
+        path, _ = QFileDialog.getSaveFileName(self, tr("account.receive.save_as"), "SAVE_DATA")
+        if not path:
+            self.ctx.notify(tr("account.receive.kept"))
+            # the data is still in the backup folder; keep it even if the user cancels
+            try:
+                self.ctx.session.backups.create(dl.data, "transfer", "SAVE_DATA")
+            except Exception as e:  # noqa: BLE001
+                show_error(self, e)
+            return
+        try:
+            target = self.ctx.server.store_download(dl, path, self.ctx.session.backups)
+        except StudioError as e:
+            show_error(self, e)
+            return
+        self.ctx.notify(tr("account.receive.saved", name=target.name))
+        win = self.window()
+        if hasattr(win, "open_path") and confirm(self, tr("account.receive.open")):
+            win.open_path(target)
+
 
     # --- event tickets ----------------------------------------------------------------------------
     def _load_tickets(self) -> None:

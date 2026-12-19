@@ -44,6 +44,7 @@ class Recorded:
 @dataclass
 class MockServer:
     gatya_tsv: bytes | None = None
+    transfer_save: bytes | None = None      # what /v2/transfers/<code>/reception returns
     fail: set[str] = field(default_factory=set)        # route names that should answer failure
     requests: list[Recorded] = field(default_factory=list)
     accounts_created: int = 0
@@ -129,6 +130,14 @@ class MockServer:
             if "transfer" in self.fail:
                 return self._bad()
             return self._ok({"transferCode": TRANSFER_CODE, "pin": PIN})
+        if u.netloc == SAVE and u.path.startswith("/v2/transfers/") and u.path.endswith("/reception"):
+            code = u.path.split("/")[3]
+            if "reception" in self.fail or code != TRANSFER_CODE or body.get("pin") != PIN:
+                return self._resp(404, {"statusCode": 0},
+                                  {"content-type": "application/json"})
+            return self._resp(200, self.transfer_save or b"", {
+                "content-type": "application/octet-stream", "Nyanko-Password": PASSWORD,
+                "Nyanko-Password-Refresh-Token": REFRESH_TOKEN})
         if u.netloc == SAVE and u.path == "/v2/backups":
             return self._bad() if "backups" in self.fail else self._ok()
         if u.netloc == ITEMS:

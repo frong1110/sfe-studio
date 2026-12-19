@@ -336,3 +336,39 @@ def test_packaging_files_are_consistent():
     sizes = {data[6 + 16 * i] or 256 for i in range(count)}
     assert {16, 32, 48, 256} <= sizes
     assert re.search(r'__version__ = "[\d.a-z]+"', (root / "src/bcsfe_studio/__init__.py").read_text())
+
+
+def test_account_receive_save_by_codes(qtbot, win, save_file, tmp_path, monkeypatch, core):
+    from tests.support import mock_server as ms
+
+    page = win.pages["account"]
+    open_and_wait(qtbot, win, save_file)
+    remote = core.SaveFile(cc=core.CountryCode("en"), gv=core.GameVersion(150000))
+    remote.catfood = 777
+    mock = ms.MockServer().install(monkeypatch)
+    mock.transfer_save = remote.to_data().data
+    shown = []
+    monkeypatch.setattr("bcsfe_studio.gui.pages.account.show_error", lambda _p, e: shown.append(e))
+    monkeypatch.setattr("bcsfe_studio.gui.pages.account.confirm", lambda *a: False)   # no auto-open
+    target = tmp_path / "받은 세이브"
+    monkeypatch.setattr("bcsfe_studio.gui.pages.account.QFileDialog.getSaveFileName",
+                        staticmethod(lambda *a, **k: (str(target), "")))
+    page.recv_code.setText(ms.TRANSFER_CODE)
+    page.recv_pin.setText(ms.PIN)
+    page.refresh()
+    assert not page.btn_receive.isEnabled()                       # gate off
+    page._receive()
+    assert shown and shown[-1].message_key == "server.error.disabled" and mock.requests == []
+    page._enable()                                                # confirm patched to False -> stays off
+    assert not win.ctx.server.gate.policy().allowed
+    monkeypatch.setattr("bcsfe_studio.gui.pages.account.confirm", lambda *a: True)
+    page._enable()
+    assert page.btn_receive.isEnabled()
+    monkeypatch.setattr("bcsfe_studio.gui.pages.account.confirm",
+                        lambda _p, text, *a: "열까요" not in text)       # accept the warning, decline open
+    page.btn_receive.click()
+    qtbot.waitUntil(lambda: target.exists(), timeout=10000)
+    assert not shown[1:] and page.recv_code.text() == "" and page.recv_pin.text() == ""
+    from bcsfe_studio.service.save_service import parse_bytes
+    assert parse_bytes(target.read_bytes()).catfood == 777
+    assert not win.session.modified                               # the open save was not touched

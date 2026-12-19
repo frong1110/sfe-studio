@@ -95,6 +95,18 @@ def parse_bytes(data: bytes, cc: Any = None) -> Any:
             raise StudioError("error.save.parse_failed", repr(e)) from e
 
 
+def serialize_verified(save: Any) -> bytes:
+    """Serialize and prove the result parses back to the same content."""
+    try:
+        data = save.to_data().data
+    except Exception as e:
+        raise StudioError("error.save.serialize_failed", repr(e)) from e
+    again = parse_bytes(data, save.cc)
+    if save_to_dict(again) != save_to_dict(save):
+        raise StudioError("error.save.verify_failed")
+    return data
+
+
 class SaveService:
     def __init__(self, backups: BackupService) -> None:
         self.backups = backups
@@ -115,15 +127,7 @@ class SaveService:
         return opened
 
     def serialize_verified(self, save: Any) -> bytes:
-        """Serialize and prove the result parses back to the same content."""
-        try:
-            data = save.to_data().data
-        except Exception as e:
-            raise StudioError("error.save.serialize_failed", repr(e)) from e
-        again = parse_bytes(data, save.cc)
-        if save_to_dict(again) != save_to_dict(save):
-            raise StudioError("error.save.verify_failed")
-        return data
+        return serialize_verified(save)
 
     def write(self, opened: OpenedSave, target: Path | None = None) -> Path:
         """Validate, back up the existing target, then replace it atomically.

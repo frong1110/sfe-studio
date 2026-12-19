@@ -119,6 +119,7 @@
 | `unban_account` | `cli/save_management.py:90` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 새 계정 생성(문의 코드·토큰 교체). 모의 서버 테스트만 |
 | `upload_items` | `cli/save_management.py:250` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 모의 서버 테스트만 |
 | `inquiry_code / password_refresh_token` | `cli/edits/basic_items.py:321,332` | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py` | 가림 표시·로그 마스킹·JSON 내보내기에서 제외(order_ids 내 토큰 포함) |
+| `load_save_from_codes` (이전 코드로 세이브 받기) | `core/server/server_handler.py:520` (`ServerHandler.from_codes`) | 구현 완료 | `service/server.py`, `gui/pages/account.py` | `tests/unit/test_server.py`, `tests/gui/test_pages.py` | 모의 서버 테스트만, 실제 서버 미검증. 열린 세이브는 건드리지 않고 새 파일로 저장(받은 데이터는 `서버에서 받음` 백업). 슬라이스 21에서 사용자에게 알리지 않고 제외했던 것을 슬라이스 22에서 추가 |
 
 ## 편집기 자체 (`gui/pages/settings.py`) — Phase 2/5
 
