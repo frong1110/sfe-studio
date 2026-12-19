@@ -92,8 +92,8 @@
 | `reset_gambling_events` | `core/game/catbase/gambling.py:107` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `restart_pack` | `cli/edits/basic_items.py:315` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `playtime` | `core/game/catbase/playtime.py` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
-| `enemy_guide` | `cli/edits/enemy_editor.py:169` | 설계 완료 | `misc` | - | - |
-| `user_rank_rewards` | `core/game/catbase/user_rank_rewards.py:267` | 설계 완료 | `misc` | - | - |
+| `enemy_guide` | `cli/edits/enemy_editor.py:169` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
+| `user_rank_rewards` | `core/game/catbase/user_rank_rewards.py:267` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (수령 표시만 변경, 아이템 미지급: 원본과 동일) |
 | `gold_pass` | `core/game/catbase/nyanko_club.py:230` | 설계 완료 | `misc` | - | - |
 | `medals` | `core/game/catbase/medals.py:91` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (메달 이름은 게임 데이터 필요) |
 | `missions` | `core/game/catbase/mission.py:202` | 설계 완료 | `misc` | - | - |

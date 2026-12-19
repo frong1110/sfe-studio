@@ -89,3 +89,30 @@ def test_medals_add_remove_undo(svc, opened):
     assert svc.medals() == {5}
     opened.tracker.undo()
     assert svc.medals() == {3, 5}
+
+
+def test_enemy_guide(svc, opened):
+    opened.save.enemy_guide = [0, 0, 0, 1]
+    assert svc.set_enemy_guide([0, 1], True) == 2
+    assert svc.enemy_guide() == [1, 1, 0, 1]
+    svc.set_enemy_guide([3], False)
+    assert svc.enemy_guide()[3] == 0
+    opened.tracker.undo()
+    assert svc.enemy_guide()[3] == 1
+    with pytest.raises(StudioError):
+        svc.set_enemy_guide([4], True)
+
+
+def test_rank_rewards(svc, opened, monkeypatch):
+    from bcsfe.core.game.catbase.user_rank_rewards import Reward
+
+    opened.save.user_rank_rewards.rewards = [Reward(False), Reward(True), Reward(True)]
+    monkeypatch.setattr(opened.save, "calculate_user_rank", lambda: 100)
+    svc.set_rank_claimed([0], True)
+    assert svc.rank_claimed() == [True, True, True]
+    assert svc.fix_rank_claimed([(0, 50), (1, 150), (2, 100)]) == 1
+    assert svc.rank_claimed() == [True, False, True]
+    opened.tracker.undo()
+    assert svc.rank_claimed() == [True, True, True]
+    with pytest.raises(StudioError):
+        svc.set_rank_claimed([9], True)

@@ -150,6 +150,46 @@ class MiscService:
                  lambda v: setattr(m, "medal_data_2", dict(v)), d2)
         return self._run("medals_add" if owned else "medals_remove", plan, len(ids))
 
+    # --- enemy guide (upstream Enemy.unlock_enemy_guide / reset_enemy_guide: 1 / 0) -------------
+    def enemy_guide(self) -> list[int]:
+        return [int(v) for v in self.save.enemy_guide]
+
+    def set_enemy_guide(self, ids: list[int], unlocked: bool) -> int:
+        guide = self.save.enemy_guide
+        plan = _Plan()
+        for i in ids:
+            if not 0 <= i < len(guide):
+                raise StudioError("error.value.range", str(i), min=0, max=len(guide) - 1)
+            plan.set(f"misc.enemy.{i}", *_item(guide, i), 1 if unlocked else 0)
+        return self._run("enemy_unlock" if unlocked else "enemy_remove", plan, len(ids))
+
+    # --- user rank rewards (upstream UserRankRewards.edit: flags only, no items are granted) --
+    def user_rank(self) -> int:
+        return int(self.save.calculate_user_rank())
+
+    def rank_claimed(self) -> list[bool]:
+        return [bool(r.claimed) for r in self.save.user_rank_rewards.rewards]
+
+    def set_rank_claimed(self, indices: list[int], claimed: bool) -> int:
+        rewards = self.save.user_rank_rewards.rewards
+        plan = _Plan()
+        for i in indices:
+            if not 0 <= i < len(rewards):
+                raise StudioError("error.value.range", str(i), min=0, max=len(rewards) - 1)
+            plan.set(f"misc.rank.{i}", *_attr(rewards[i], "claimed"), claimed)
+        return self._run("rank_claim" if claimed else "rank_unclaim", plan, len(indices))
+
+    def fix_rank_claimed(self, gifts: list[tuple[int, int]]) -> int:
+        """gifts = (index, threshold); un-claim every reward above the current rank
+        (upstream 'fix_claimed')."""
+        rank = self.user_rank()
+        rewards = self.save.user_rank_rewards.rewards
+        plan = _Plan()
+        for idx, thr in gifts:
+            if thr > rank and 0 <= idx < len(rewards):
+                plan.set(f"misc.rank.{idx}", *_attr(rewards[idx], "claimed"), False)
+        return self._run("rank_fix", plan)
+
     # --- fixes ----------------------------------------------------------------------------------
     def fix_gamatoto(self) -> int:
         plan = _Plan()
@@ -223,3 +263,51 @@ def load_medal_names(save: Any) -> dict[int, tuple[str, str]]:
         logging.getLogger(__name__).exception("medal names unavailable")
         return {}
     return {i: (r[0], r[1] if len(r) > 1 else "") for i, r in enumerate(rows) if len(r) >= 1}
+
+
+def load_enemy_info(save: Any) -> dict[str, Any]:
+    """Blocking. names: per enemy id (None if unavailable); valid: ids in the in-game dictionary."""
+    import logging
+
+    from bcsfe import core
+    from bcsfe_studio.service.features.cats import ensure_game_data_repo
+
+    log = logging.getLogger(__name__)
+    out: dict[str, Any] = {"names": None, "valid": None}
+    try:
+        ensure_game_data_repo()
+    except Exception:
+        log.exception("could not select a game data repo")
+    try:
+        out["names"] = core.core_data.get_enemy_names(save).names
+    except Exception:
+        log.exception("enemy names unavailable")
+    try:
+        out["valid"] = core.EnemyDictionary(save).get_valid_enemies()
+    except Exception:
+        log.exception("enemy dictionary unavailable")
+    return out
+
+
+def load_rank_gifts(save: Any) -> list[tuple[int, int, str]]:
+    """Blocking. (reward index, required rank, description) sorted by rank."""
+    import logging
+    import re
+
+    from bcsfe import core
+    from bcsfe_studio.service.features.cats import ensure_game_data_repo
+
+    log = logging.getLogger(__name__)
+    try:
+        ensure_game_data_repo()
+        gifts = core.core_data.get_rank_gifts(save).rank_gift or []
+        descs = core.core_data.get_rank_gift_descriptions(save)
+    except Exception:
+        log.exception("rank gifts unavailable")
+        return []
+    out = []
+    for g in gifts:
+        text = g.get_name(descs) or ""
+        text = re.sub(r"<[^>]*>", "", text.replace("<br>", " ")).strip()
+        out.append((g.index, g.threshold, text))
+    return sorted(out, key=lambda t: t[1])
