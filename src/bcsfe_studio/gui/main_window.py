@@ -33,7 +33,7 @@ from bcsfe_studio.gui.dialogs import (
     ask_unsaved,
     show_error,
 )
-from bcsfe_studio.gui.icons import make_icon
+from bcsfe_studio.gui.icons import app_icon, make_icon
 from bcsfe_studio.gui.tasks import TaskRunner
 from bcsfe_studio.gui.theme import build_qss, palette
 from bcsfe_studio.gui.theme.tokens import SPACE
@@ -111,6 +111,7 @@ class MainWindow(QMainWindow):
                               EventTicketService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
+        self.setWindowIcon(app_icon())
         avail = self._available_size()
         w, h = fit_to_screen((1180, 760), avail)
         self.setMinimumSize(*fit_to_screen((860, 560), avail))

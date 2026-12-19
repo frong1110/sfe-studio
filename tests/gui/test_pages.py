@@ -309,3 +309,30 @@ def test_page_content_never_dictates_the_window_minimum_size(qtbot, win):
         qtbot.wait(20)
         assert win.minimumSizeHint().width() <= 860, key
         assert win.width() <= 860, key
+
+
+def test_about_card_and_app_icon(qtbot, win):
+    from bcsfe_studio import __version__
+    from bcsfe_studio.gui.pages.about_card import license_text
+
+    about = win.pages["settings"].about
+    assert __version__ in about.version_label.text()
+    assert "GNU GENERAL PUBLIC LICENSE" in license_text()
+    assert not win.windowIcon().isNull()
+
+
+def test_packaging_files_are_consistent():
+    """Spec points at files that exist; icon.ico holds the standard Windows sizes."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    spec = (root / "packaging" / "studio.spec").read_text(encoding="utf-8")
+    assert 'SPEC_DIR / "icon.ico"' in spec and (root / "packaging" / "icon.ico").is_file()
+    assert (root / "LICENSE").is_file() and (root / "src/bcsfe_studio/assets/icon.svg").is_file()
+    data = (root / "packaging" / "icon.ico").read_bytes()
+    assert data[:4] == b"\x00\x00\x01\x00"                    # ICO header
+    count = int.from_bytes(data[4:6], "little")
+    sizes = {data[6 + 16 * i] or 256 for i in range(count)}
+    assert {16, 32, 48, 256} <= sizes
+    assert re.search(r'__version__ = "[\d.a-z]+"', (root / "src/bcsfe_studio/__init__.py").read_text())
