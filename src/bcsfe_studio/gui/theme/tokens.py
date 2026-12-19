@@ -69,11 +69,31 @@ QComboBox QAbstractItemView {{ background: {p.card}; selection-background-color:
 QTableView, QTableWidget {{ background: {p.card}; alternate-background-color: {p.bg}; border: 1px solid {p.border};
   border-radius: 8px; gridline-color: {p.border}; selection-background-color: {p.accent};
   selection-color: {p.accent_text}; }}
+QListView, QListWidget {{ background: {p.card}; border: 1px solid {p.border}; border-radius: 8px;
+  selection-background-color: {p.accent}; selection-color: {p.accent_text}; outline: none; }}
+QListView::item, QListWidget::item {{ padding: 3px 6px; }}
+QListView::item:hover, QListWidget::item:hover {{ background: {p.hover}; }}
 QHeaderView::section {{ background: {p.surface}; color: {p.text_muted}; border: none;
   border-bottom: 1px solid {p.border}; padding: 6px 8px; }}
 QTableCornerButton::section {{ background: {p.surface}; border: none; }}
+QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
+QTabWidget::pane {{ border: 1px solid {p.border}; border-radius: 8px; top: -1px; background: transparent; }}
+QTabBar::tab {{ background: {p.surface}; color: {p.text_muted}; border: 1px solid {p.border};
+  border-bottom: none; border-top-left-radius: 8px; border-top-right-radius: 8px;
+  padding: 7px 14px; margin-right: 3px; }}
+QTabBar::tab:selected {{ background: {p.accent}; color: {p.accent_text}; border-color: {p.accent}; }}
+QTabBar::tab:hover:!selected {{ background: {p.hover}; }}
+QGroupBox {{ border: 1px solid {p.border}; border-radius: 8px; margin-top: 16px; padding: 10px 8px 8px 8px; }}
+QGroupBox::title {{ subcontrol-origin: margin; subcontrol-position: top left; left: 12px;
+  padding: 0 6px; color: {p.text_muted}; }}
+QCheckBox::indicator {{ width: 16px; height: 16px; border: 1px solid {p.border}; border-radius: 4px;
+  background: {p.bg}; }}
+QCheckBox::indicator:checked {{ background: {p.accent}; border-color: {p.accent}; }}
 QToolTip {{ background: {p.card}; border: 1px solid {p.border}; padding: 4px; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; }}
 QScrollBar::handle:vertical {{ background: {p.border}; border-radius: 5px; min-height: 24px; }}
+QScrollBar:horizontal {{ background: transparent; height: 10px; }}
+QScrollBar::handle:horizontal {{ background: {p.border}; border-radius: 5px; min-width: 24px; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
 QScrollBar::add-line, QScrollBar::sub-line {{ height: 0; width: 0; }}
 """
