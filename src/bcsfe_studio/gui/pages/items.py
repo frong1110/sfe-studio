@@ -22,6 +22,7 @@ from bcsfe_studio.gui.widgets.card import Card
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.errors import StudioError
 from bcsfe_studio.service.features.items import SPECS, load_battle_names, load_names
+from bcsfe_studio.service.features.storage import rare_ticket_trade, rare_ticket_trade_max
 
 
 class ItemsPage(Page):
@@ -182,13 +183,30 @@ class ItemsPage(Page):
         self.golden_card.body.addWidget(QLabel(tr("items.golden.hint")))
         self.golden_card.body.addWidget(self.golden_btn)
         self.body_layout.addWidget(self.golden_card)
+        self.trade_card = Card(tr("trade.title"))
+        self.trade_info = QLabel()
+        self.trade_info.setObjectName("muted")
+        self.trade_info.setWordWrap(True)
+        self.trade_amount = QSpinBox()
+        self.trade_amount.setMinimum(1)
+        self.trade_btn = QPushButton(tr("trade.apply"))
+        self.trade_btn.clicked.connect(self._trade)
+        trow = QHBoxLayout()
+        trow.addWidget(self.trade_amount)
+        trow.addWidget(self.trade_btn)
+        trow.addStretch(1)
+        self.trade_card.body.addWidget(self.trade_info)
+        self.trade_card.body.addLayout(trow)
+        self.body_layout.addWidget(self.trade_card)
         self.battle_card.setVisible(False)
         self.golden_card.setVisible(False)
+        self.trade_card.setVisible(False)
 
     def _rebuild_battle(self) -> None:
         has = self.ctx.session.has_save
         self.battle_card.setVisible(has)
         self.golden_card.setVisible(has)
+        self.trade_card.setVisible(has)
         while self.battle_form.rowCount():
             self.battle_form.removeRow(0)
         self.battle_spins, self.battle_status, self.battle_checks = [], [], []
@@ -216,7 +234,22 @@ class ItemsPage(Page):
             self.battle_checks.append(chk)
             self.battle_status.append(status)
 
+    def _refresh_trade(self) -> None:
+        mx = rare_ticket_trade_max(self.ctx.session) if self.ctx.session.has_save else 0
+        self.trade_amount.setRange(1, max(mx, 1))
+        self.trade_btn.setEnabled(mx > 0)
+        self.trade_info.setText(tr("trade.hint", max=mx))
+
+    def _trade(self) -> None:
+        try:
+            rare_ticket_trade(self.ctx.session, self.trade_amount.value())
+        except StudioError as e:
+            show_error(self, e)
+            return
+        self.ctx.notify(tr("trade.done", n=self.trade_amount.value()))
+
     def _refresh_battle(self) -> None:
+        self._refresh_trade()
         svc = self.ctx.battle
         if not self.ctx.session.has_save:
             self._rebuild_battle()

@@ -41,6 +41,7 @@ from bcsfe_studio.service.features.misc_data import (
     load_rank_gifts,
     load_scheme_items,
 )
+from bcsfe_studio.service.features.orbs import load_orb_catalog
 
 I32 = 2**31 - 1
 
@@ -296,12 +297,15 @@ class MiscPage(Page):
         self.tabs.addTab(self.scheme, tr("misc.scheme.tab"))
         self.skills = SpecialSkillsWidget(ctx)
         self.tabs.addTab(self.skills, tr("skills.tab"))
+        self.orbs = OrbsWidget(ctx)
+        self.tabs.addTab(self.orbs, tr("orbs.tab"))
         self.storage = StorageWidget(ctx)
         self.tabs.addTab(self.storage, tr("storage.tab"))
         self.root.addWidget(self.tabs, 1)
 
     def refresh(self) -> None:
         self.storage.refresh()
+        self.orbs.refresh()
         self.skills.refresh()
         self.scheme.refresh()
         self.gamoto.refresh()
@@ -320,6 +324,7 @@ class MiscPage(Page):
         self.scheme.activated()
         self.skills.activated()
         self.storage.activated()
+        self.orbs.activated()
 
 
 
@@ -783,4 +788,43 @@ class SchemeItemsWidget(_CheckList):
         super().refresh()
         has = self.ctx.session.has_save
         self.hint.setText(tr("misc.scheme.hint") if has else "")
+        self.hint.setVisible(has)
+
+
+class OrbsWidget(_CheckList):
+    task_key = "misc.orbs"
+
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__(ctx, tr("orbs.apply"), tr("orbs.zero"))
+        self.count = QSpinBox()
+        self.count.setRange(0, 32767)
+        self.count.setValue(1)
+        self.extra.insertWidget(0, QLabel(tr("orbs.count")))
+        self.extra.insertWidget(1, self.count)
+        self.btn_a.clicked.connect(lambda: self.run(
+            tr("orbs.apply"), lambda: self.svc_orbs.set_counts(self.checked(), self.count.value())))
+        self.btn_b.clicked.connect(lambda: self.run(
+            tr("orbs.zero"), lambda: self.svc_orbs.set_counts(self.checked(), 0)))
+
+    @property
+    def svc_orbs(self) -> Any:
+        return self.ctx.orbs
+
+    def load(self, save: Any) -> Any:
+        return load_orb_catalog(save)
+
+    def entries(self) -> list[tuple[int, str]]:
+        counts = self.svc_orbs.counts()
+        shown = {o.id for o in (self.data.orbs if self.data else [])}
+        rows = [(o.id, f"[{counts.get(o.id, 0)}]  {o.text}") for o in
+                (self.data.orbs if self.data else [])]
+        rows += [(i, f"[{n}]  ???  #{i}") for i, n in sorted(counts.items()) if i not in shown]
+        return rows
+
+    def refresh(self) -> None:
+        super().refresh()
+        has = self.ctx.session.has_save
+        if has:
+            self.count.setMaximum(self.svc_orbs.max_count())
+        self.hint.setText(tr("orbs.hint") if has else "")
         self.hint.setVisible(has)

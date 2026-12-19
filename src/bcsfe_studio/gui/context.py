@@ -14,6 +14,7 @@ from bcsfe_studio.service.features.gamoto import GamotoService
 from bcsfe_studio.service.features.items import BattleItemService, ItemListService
 from bcsfe_studio.service.features.maps import MapService
 from bcsfe_studio.service.features.misc_data import MiscService
+from bcsfe_studio.service.features.orbs import OrbService
 from bcsfe_studio.service.features.scores import ScoreService
 from bcsfe_studio.service.features.skills import SkillService
 from bcsfe_studio.service.features.special_stages import SpecialStageService
@@ -41,5 +42,6 @@ class AppContext:
     battle: BattleItemService
     skills: SkillService
     storage: StorageService
+    orbs: OrbService
     notify: Callable[[str], None]          # status-bar message
     reload_open_save: Callable[[], None]   # re-open the current file (after a restore)

@@ -75,3 +75,40 @@ class StorageService:
     def clear(self) -> int:
         return self._write("storage.clear", {i: (0, 0) for i, s in enumerate(self.slots)
                                              if s.item_type})
+
+
+MAX_RARE_TICKETS_TRADE_STORAGE = (SKILL, 1)   # upstream: special skill id 1 in storage
+
+
+def rare_ticket_trade_max(session: SessionContext) -> int:
+    """Upstream: the trade amount may not push rare tickets over `max_value_manager.rare_tickets`."""
+    from bcsfe import core
+    from bcsfe.cli.dialog_creator import MaxValue
+
+    cap = MaxValue.i32(core.core_data.max_value_manager.rare_tickets).max
+    return max(cap - int(session.save.rare_tickets), 0)
+
+
+def rare_ticket_trade(session: SessionContext, amount: int) -> int:
+    """Upstream `RareTicketTrade.rare_ticket_trade`: reserve (or reuse) one storage slot holding
+    the trade item (type 2 / id 1) and set `gatya.trade_progress = amount * 5`.
+    Returns the new trade progress. Raises when the amount is out of range or storage is full."""
+    mx = rare_ticket_trade_max(session)
+    if mx == 0:
+        raise StudioError("trade.error.maxed")
+    if not 1 <= amount <= mx:
+        raise StudioError("error.value.range", str(amount), min=1, max=mx)
+    save = session.save
+    slots = save.cats.storage_items
+    slot = next((i for i, s in enumerate(slots)
+                 if s.item_type == 0 or (s.item_type == 2 and s.item_id == 1)), None)
+    if slot is None:
+        raise StudioError("trade.error.storage_full")
+    plan = _Plan()
+    plan.set("trade.slot.type", *_attr(slots[slot], "item_type"), 2)
+    plan.set("trade.slot.id", *_attr(slots[slot], "item_id"), 1)
+    plan.set("trade.progress", *_attr(save.gatya, "trade_progress"), amount * 5)
+    cmds = plan.commands()
+    if cmds:
+        session.tracker.execute(Composite("trade.rare_ticket", cmds))
+    return amount * 5

@@ -26,7 +26,11 @@ def page(qtbot, win, save_file, monkeypatch):
                         lambda s: [(1, "고양이 3마리 모으기", 3), (2, "스테이지 클리어", 1)])
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_scheme_items",
                         lambda s: [(1, "냥코 캔 100개"), (2, "고양이 눈 1개"), (3, "열매")])
+    from bcsfe_studio.service.features.orbs import OrbCatalog, OrbEntry
     from bcsfe_studio.service.features.skills import SkillCatalog
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_orb_catalog",
+                        lambda s: OrbCatalog([OrbEntry(0, "D", "적", "공격력", "D 적 공격력"),
+                                              OrbEntry(1, "S", "", "체력", "S 체력")]))
     monkeypatch.setattr("bcsfe_studio.gui.pages.skills_widget.load_skill_catalog",
                         lambda s: SkillCatalog(["냥코포", "속도"], [20, 10], [30, 5]))
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_medal_names",
@@ -245,6 +249,33 @@ def test_storage_tab(page, win, monkeypatch):
     monkeypatch.setattr("bcsfe_studio.gui.pages.storage_widget.confirm", lambda *a, **k: True)
     t.btn_clear.click()
     assert win.ctx.storage.free() == 4
+
+
+def test_talent_orbs_tab(page, win):
+    from bcsfe.core.game.catbase.talent_orbs import TalentOrb
+
+    orbs = win.session.save.talent_orbs.orbs
+    orbs.clear()
+    orbs[1] = TalentOrb(1, 4)
+    orbs[9] = TalentOrb(9, 2)                       # not in game data -> unknown row
+    t = page.orbs
+    t.refresh()
+    _wait(t, lambda: t.list.count() == 3)
+    assert t.list.item(1).text().startswith("[4]") and "???" in t.list.item(2).text()
+    t.list.item(0).setCheckState(Qt.CheckState.Checked)
+    t.list.item(1).setCheckState(Qt.CheckState.Checked)
+    t.count.setValue(7)
+    t.btn_a.click()
+    assert orbs[0].value == 7 and orbs[1].value == 7
+    t.btn_b.click()                                  # zero: orb 0 stays (0), orb 1 -> 0
+    assert orbs[0].value == 0
+    win.undo()
+    assert orbs[0].value == 7
+    win.undo()
+    assert 0 not in orbs and orbs[1].value == 4       # created orb removed again
+    from bcsfe_studio.service.errors import StudioError
+    with pytest.raises(StudioError):
+        win.ctx.orbs.set_counts([0], 10**6)
 
 
 def test_gold_pass_buttons(page, win, monkeypatch):
