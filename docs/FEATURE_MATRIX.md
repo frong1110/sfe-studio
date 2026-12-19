@@ -62,9 +62,9 @@
 | `itf_timed_scores` | `core/game/map/story.py:939` | 설계 완료 | `stages` | - | - |
 | `challenge_score` | `core/game/map/challenge.py:74` | 설계 완료 | `stages` | - | - |
 | `dojo_score` | `core/game/map/dojo.py:358` | 설계 완료 | `stages` | - | - |
-| `add_enigma_stages / clear_enigma_stages` | `core/game/map/enigma.py:167, gauntlets.py:344` | 설계 완료 | `stages` | - | - |
-| `unlock_aku_realm / aku_chapters` | `cli/edits/aku_realm.py:6, core/game/map/aku.py:187` | 설계 완료 | `stages` | - | - |
-| `outbreaks` | `core/game/map/outbreaks.py:212` | 설계 완료 | `stages` | - | - |
+| `add_enigma_stages / clear_enigma_stages` | `core/game/map/enigma.py:167, gauntlets.py:344` | 구현 완료 | `stages` | - | - |
+| `unlock_aku_realm / aku_chapters` | `cli/edits/aku_realm.py:6, core/game/map/aku.py:187` | 구현 완료 | `stages` | - | - |
+| `outbreaks` | `core/game/map/outbreaks.py:212` | 구현 완료 | `stages` | - | - |
 | `filibuster_reclearing` | `cli/edits/basic_items.py:404` | 설계 완료 | `stages` | - | - |
 | `sol / event / collab` | `core/game/map/event.py:828-836` | 테스트 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 3개 분류(type 0/1/2). 합성 구조로만 검증(실제 이벤트 세이브 미검증). 맵 이름은 게임 데이터(Map_Name.csv) |
 | `gauntlets / collab_gauntlets / behemoth_culling` | `core/game/map/gauntlets.py:329-339` | 테스트 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 공통 맵 편집기. 합성 세이브 왕복(저장·재열기) 검증 |
