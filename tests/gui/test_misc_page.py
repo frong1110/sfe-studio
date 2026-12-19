@@ -131,7 +131,7 @@ def test_enemy_guide_tab(page, win):
     win.session.save.enemy_guide = [0, 0, 0, 0]
     e = page.enemies
     e.refresh()
-    _wait(e, lambda: e.list.count() == 2)           # valid-only filter: ids 0 and 2
+    _wait(e, lambda: e._for is not None and e.list.count() == 2)   # valid-only: ids 0 and 2
     assert "고양이" in e.list.item(0).text()
     e.list.item(1).setCheckState(Qt.CheckState.Checked)
     e.btn_a.click()
