@@ -99,6 +99,57 @@ class MiscService:
         plan.set("misc.restart_pack", *_attr(self.save, "restart_pack"), 1)
         return self._run("restart_pack", plan)
 
+    # --- unlocked slots (upstream LineUps.edit_unlocked_slots; max i8 capped by slot_names_length)
+    def slots(self) -> tuple[int, int]:
+        lu = self.save.lineups
+        return int(lu.unlocked_slots), self.slots_limit()
+
+    def slots_limit(self) -> int:
+        from bcsfe.cli.dialog_creator import MaxValue
+
+        return MaxValue.i8(self.save.lineups.slot_names_length).max
+
+    def set_unlocked_slots(self, value: int) -> int:
+        mx = self.slots_limit()
+        if value < 0 or value > mx:
+            raise StudioError("error.value.range", str(value), min=0, max=mx)
+        plan = _Plan()
+        plan.set("misc.slots", *_attr(self.save.lineups, "unlocked_slots"), value)
+        return self._run("slots", plan)
+
+    # --- gambling events (upstream GamblingEvent.reset_events) ------------------------------------
+    def reset_gambling(self) -> int:
+        plan = _Plan()
+        for ev_name in ("wildcat_slots", "cat_scratcher"):
+            ev = getattr(self.save, ev_name)
+            for f in ("completed", "values", "start_times"):
+                plan.set(f"misc.gambling.{ev_name}.{f}",
+                         lambda o=ev, f=f: dict(getattr(o, f)),
+                         lambda v, o=ev, f=f: setattr(o, f, dict(v)), {})
+        return self._run("gambling", plan)
+
+    # --- medals (upstream Medals.add_medal / remove_medal) ----------------------------------------
+    def medals(self) -> set[int]:
+        return set(self.save.medals.medal_data_1)
+
+    def set_medals(self, ids: list[int], owned: bool) -> int:
+        m = self.save.medals
+        d1, d2 = list(m.medal_data_1), dict(m.medal_data_2)
+        for i in ids:
+            if owned and i not in d1:
+                d1.append(i)
+                d2[i] = 0
+            elif not owned:
+                d2.pop(i, None)
+                if i in d1:
+                    d1.remove(i)
+        plan = _Plan()
+        plan.set("misc.medals.list", lambda: list(m.medal_data_1),
+                 lambda v: setattr(m, "medal_data_1", list(v)), d1)
+        plan.set("misc.medals.data", lambda: dict(m.medal_data_2),
+                 lambda v: setattr(m, "medal_data_2", dict(v)), d2)
+        return self._run("medals_add" if owned else "medals_remove", plan, len(ids))
+
     # --- fixes ----------------------------------------------------------------------------------
     def fix_gamatoto(self) -> int:
         plan = _Plan()
@@ -156,3 +207,19 @@ def _diff(plan: _Plan, prefix: str, live: Any, new: Any) -> None:
             plan.set(key, lambda o=live, n=name: copy.deepcopy(getattr(o, n)),
                      lambda v, o=live, n=name: setattr(o, n, copy.deepcopy(v)),
                      copy.deepcopy(nv))
+
+
+def load_medal_names(save: Any) -> dict[int, tuple[str, str]]:
+    """Blocking. medal id -> (name, requirement); ids with empty rows are skipped."""
+    import logging
+
+    from bcsfe import core
+    from bcsfe_studio.service.features.cats import ensure_game_data_repo
+
+    try:
+        ensure_game_data_repo()
+        rows = core.core_data.get_medal_names(save).medal_names or []
+    except Exception:
+        logging.getLogger(__name__).exception("medal names unavailable")
+        return {}
+    return {i: (r[0], r[1] if len(r) > 1 else "") for i, r in enumerate(rows) if len(r) >= 1}

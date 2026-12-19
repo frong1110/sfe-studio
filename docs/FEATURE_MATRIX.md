@@ -88,14 +88,14 @@
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
 | `rare/normal/event_gatya_seed` | `cli/edits/basic_items.py:354-362` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (고급 항목·경고 표시) |
-| `unlocked_slots` | `core/game/battle/slots.py:193` | 설계 완료 | `misc` | - | - |
-| `reset_gambling_events` | `core/game/catbase/gambling.py:107` | 설계 완료 | `misc` | - | - |
+| `unlocked_slots` | `core/game/battle/slots.py:193` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
+| `reset_gambling_events` | `core/game/catbase/gambling.py:107` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `restart_pack` | `cli/edits/basic_items.py:315` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `playtime` | `core/game/catbase/playtime.py` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `enemy_guide` | `cli/edits/enemy_editor.py:169` | 설계 완료 | `misc` | - | - |
 | `user_rank_rewards` | `core/game/catbase/user_rank_rewards.py:267` | 설계 완료 | `misc` | - | - |
 | `gold_pass` | `core/game/catbase/nyanko_club.py:230` | 설계 완료 | `misc` | - | - |
-| `medals` | `core/game/catbase/medals.py:91` | 설계 완료 | `misc` | - | - |
+| `medals` | `core/game/catbase/medals.py:91` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (메달 이름은 게임 데이터 필요) |
 | `missions` | `core/game/catbase/mission.py:202` | 설계 완료 | `misc` | - | - |
 | `밴 메시지 제거 (REMOVE_BAN_MESSAGE_ON_LOAD)` | `cli/feature_handler.py:296` | 테스트 완료 | `gui/pages/pages.py`(설정), `service/features/flags.py` | `tests/unit/test_flags.py`, `tests/gui/test_pages.py` | 열 때 자동 적용(설정으로 끌 수 있음, 기본 켜짐). 수정 내역에 기록되고 실행 취소 가능 |
 | `unlock_equip_menu` | `cli/edits/basic_items.py:399` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |

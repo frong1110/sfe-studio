@@ -64,3 +64,28 @@ def test_fix_officer_pass_undo(svc, opened):
     assert (op.play_time, op.cat_id, op.cat_form, op.gold_pass.officer_id) == (0, 0, 0, -1)
     opened.tracker.undo()
     assert (op.play_time, op.cat_id, op.cat_form, op.gold_pass.officer_id) == (900, 5, 2, 7)
+
+
+def test_slots(svc, opened):
+    opened.save.lineups.slot_names_length = 5
+    assert svc.set_unlocked_slots(4) == 1 and svc.slots() == (4, 5)
+    with pytest.raises(StudioError):
+        svc.set_unlocked_slots(6)
+
+
+def test_reset_gambling_undo(svc, opened):
+    ev = opened.save.wildcat_slots
+    ev.completed, ev.values = {1: True}, {2: 3}
+    assert svc.reset_gambling() >= 2
+    assert ev.completed == {} and ev.values == {}
+    opened.tracker.undo()
+    assert ev.completed == {1: True} and ev.values == {2: 3}
+
+
+def test_medals_add_remove_undo(svc, opened):
+    assert svc.set_medals([3, 5], True) == 2
+    assert svc.medals() == {3, 5} and opened.save.medals.medal_data_2 == {3: 0, 5: 0}
+    svc.set_medals([3], False)
+    assert svc.medals() == {5}
+    opened.tracker.undo()
+    assert svc.medals() == {3, 5}

@@ -5,13 +5,16 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QComboBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -27,6 +30,7 @@ from bcsfe_studio.gui.pages.base import Page
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.errors import StudioError
 from bcsfe_studio.service.features.gamoto import GamotoCatalog, load_gamoto_catalog
+from bcsfe_studio.service.features.misc_data import load_medal_names
 
 I32 = 2**31 - 1
 
@@ -270,14 +274,18 @@ class MiscPage(Page):
         area2.setWidgetResizable(True)
         area2.setWidget(self.data)
         self.tabs.addTab(area2, tr("misc.tab"))
+        self.medals = MedalsWidget(ctx)
+        self.tabs.addTab(self.medals, tr("misc.medals.tab"))
         self.root.addWidget(self.tabs, 1)
 
     def refresh(self) -> None:
         self.gamoto.refresh()
         self.data.refresh()
+        self.medals.refresh()
 
     def activated(self) -> None:
         self.gamoto.activated()
+        self.medals.activated()
 
 
 
@@ -322,7 +330,14 @@ class MiscDataWidget(QWidget):
         lay.addWidget(seed_box)
         # one-click
         self.btns: dict[str, QPushButton] = {}
+        # slots
+        self.slots = _spin(127)
+        self.btn_slots = QPushButton(tr("misc.apply"))
+        lay.addWidget(GamotoWidget._group(tr("misc.slots"), [self.slots, self.btn_slots]))
+        self.btn_slots.clicked.connect(lambda: self._do(
+            tr("misc.slots"), lambda: self.svc.set_unlocked_slots(self.slots.value())))
         lay.addWidget(self._buttons(tr("misc.unlocks"), [
+            ("reset_gambling", self.svc.reset_gambling, "misc.confirm_gambling"),
             ("filibuster", self.svc.allow_filibuster_reclear, None),
             ("equip_menu", self.svc.unlock_equip_menu, None),
             ("restart_pack", self.svc.give_restart_pack, None)]))
@@ -377,5 +392,107 @@ class MiscDataWidget(QWidget):
         self.h.setValue(h)
         self.m.setValue(m)
         self.s.setValue(s)
+        cur, mx = self.svc.slots()
+        self.slots.setRange(0, mx)
+        self.slots.setValue(cur)
+        self.btn_slots.setEnabled(mx > 0)
         for name, sp in self.seeds.items():
             sp.setValue(self._signed(self.svc.seed(name)))
+
+
+class MedalsWidget(QWidget):
+    """Add / remove medals (names from medalname.tsv)."""
+
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__()
+        self.ctx = ctx
+        self.svc = ctx.misc
+        self.names: dict[int, tuple[str, str]] = {}
+        self._for: object | None = None
+        self._loading = False
+        lay = QVBoxLayout(self)
+        self.hint = QLabel()
+        self.hint.setObjectName("muted")
+        self.hint.setWordWrap(True)
+        lay.addWidget(self.hint)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(tr("misc.medals.search"))
+        self.search.textChanged.connect(lambda _: self._filter())
+        lay.addWidget(self.search)
+        self.list = QListWidget()
+        lay.addWidget(self.list, 1)
+        row = QHBoxLayout()
+        self.btn_add = QPushButton(tr("misc.medals.add"))
+        self.btn_remove = QPushButton(tr("misc.medals.remove"))
+        row.addWidget(self.btn_add)
+        row.addWidget(self.btn_remove)
+        row.addStretch(1)
+        lay.addLayout(row)
+        self.btn_add.clicked.connect(lambda: self._apply(True))
+        self.btn_remove.clicked.connect(lambda: self._apply(False))
+
+    def _checked(self) -> list[int]:
+        return [self.list.item(i).data(Qt.ItemDataRole.UserRole)
+                for i in range(self.list.count())
+                if self.list.item(i).checkState() == Qt.CheckState.Checked]
+
+    def _apply(self, owned: bool) -> None:
+        ids = self._checked()
+        if not ids:
+            return
+        label = tr("misc.medals.add" if owned else "misc.medals.remove")
+        try:
+            n = self.svc.set_medals(ids, owned)
+        except StudioError as e:
+            show_error(self, e)
+            return
+        self.ctx.notify(tr("story.done", action=label, n=n) if n
+                        else tr("story.nochange", action=label))
+        self.refresh()
+
+    def _filter(self) -> None:
+        q = self.search.text().strip().lower()
+        for i in range(self.list.count()):
+            it = self.list.item(i)
+            it.setHidden(bool(q) and q not in it.text().lower())
+
+    def activated(self) -> None:
+        s = self.ctx.session
+        if not s.has_save or self._loading or self._for is s.opened:
+            return
+        opened, save = s.opened, s.save
+        self._loading = True
+
+        def finish(names: dict[int, tuple[str, str]] | None) -> None:
+            if not isValid(self):
+                return
+            self._loading = False
+            if self.ctx.session.opened is not opened:
+                return
+            self._for = opened
+            self.names = names or {}
+            self.refresh()
+
+        if not self.ctx.tasks.run("misc.medals", lambda: load_medal_names(save), finish,
+                                  lambda _e: finish(None)):
+            self._loading = False
+            QTimer.singleShot(300, self.activated)
+
+    def refresh(self) -> None:
+        has = self.ctx.session.has_save
+        self.setEnabled(has)
+        self.hint.setText("" if self.names or not has else tr("misc.medals.no_names"))
+        self.hint.setVisible(bool(self.hint.text()))
+        checked = set(self._checked())
+        owned = self.svc.medals() if has else set()
+        ids = sorted(self.names) if self.names else sorted(owned)
+        self.list.clear()
+        for i in ids:
+            name, req = self.names.get(i, (f"#{i}", ""))
+            mark = "✔ " if i in owned else ""
+            it = QListWidgetItem(f"{mark}{i}  {name}  {req}".rstrip())
+            it.setData(Qt.ItemDataRole.UserRole, i)
+            it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+            it.setCheckState(Qt.CheckState.Checked if i in checked else Qt.CheckState.Unchecked)
+            self.list.addItem(it)
+        self._filter()

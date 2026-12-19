@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QFormLayout
 
 from bcsfe.core.game.gamoto.base_materials import Material
@@ -17,6 +18,8 @@ def page(qtbot, win, save_file, monkeypatch):
         cannon_names={0: "기본", 1: "슬로우"}, cannon_max={(1, 0): 20, (1, 1): 5, (1, 2): 5,
                                                          (0, 0): 10})
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_gamoto_catalog", lambda s: cat)
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_medal_names",
+                        lambda s: {0: ("첫 메달", "조건A"), 2: ("둘째", "조건B")})
     open_and_wait(qtbot, win, save_file)
     sf = win.session.save
     sf.ototo.base_materials.materials = [Material(0), Material(2)]
@@ -84,3 +87,23 @@ def test_misc_data_tab(page, win, monkeypatch):
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.confirm", lambda *a, **k: True)
     d.btns["fix_officer"].click()
     assert win.session.save.officer_pass.play_time == 0
+
+
+def test_medals_and_slots(page, win, monkeypatch):
+    m = page.medals
+    import time
+    deadline = time.time() + 5
+    while m.list.count() != 2 and time.time() < deadline:
+        from PySide6.QtWidgets import QApplication
+        QApplication.processEvents()
+    assert m.list.count() == 2 and "첫 메달" in m.list.item(0).text()
+    m.list.item(1).setCheckState(Qt.CheckState.Checked)
+    m.btn_add.click()
+    assert win.ctx.misc.medals() == {2} and m.list.item(1).text().startswith("✔")
+    m.search.setText("첫")
+    assert m.list.item(1).isHidden() and not m.list.item(0).isHidden()
+    win.session.save.lineups.slot_names_length = 6
+    page.data.refresh()
+    page.data.slots.setValue(3)
+    page.data.btn_slots.click()
+    assert win.ctx.misc.slots() == (3, 6)
