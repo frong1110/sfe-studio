@@ -115,7 +115,9 @@ class SettingsPage(Page):
                 w.clicked.connect(lambda v, n=spec.name, ww=w: self._core_set(n, bool(v), ww))
                 row.addWidget(w)
             else:
-                row.addWidget(QLabel(label))
+                title = QLabel(label)             # label on its own line: label + field + button
+                title.setWordWrap(True)           # side by side needs ~740px
+                self.core_card.body.addWidget(title)
                 if spec.kind == "int":
                     w = QSpinBox()
                     w.setRange(spec.lo, spec.hi)
@@ -124,7 +126,7 @@ class SettingsPage(Page):
                         lambda n=spec.name, ww=w: self._core_set(n, ww.value(), ww))
                 else:
                     w = QLineEdit(self.ctx.core_config.get(spec.name))
-                    w.setMinimumWidth(360)
+                    w.setMinimumWidth(240)
                     w.editingFinished.connect(
                         lambda n=spec.name, ww=w: self._core_set(n, ww.text(), ww))
                 row.addWidget(w)

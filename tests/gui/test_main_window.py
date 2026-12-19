@@ -19,7 +19,7 @@ def test_builds_with_all_nav_pages(win):
 def test_navigation_switches_pages(win):
     for key in NAV:
         win.navigate(key)
-        assert win.stack.currentWidget() is win.pages[key]
+        assert win.stack.currentWidget().widget() is win.pages[key]
         assert win.nav_buttons[key].isChecked()
 
 

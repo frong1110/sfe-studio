@@ -73,10 +73,14 @@ class GameDataCard(Card):
         self.version = QComboBox()
         self.btn_get = QPushButton(tr("gamedata.get"))
         self.btn_latest = QPushButton(tr("gamedata.get_latest"))
-        for w in (self.btn_check, self.region, self.version, self.btn_get, self.btn_latest):
-            row2.addWidget(w)
+        row2.addWidget(self.btn_check)
         row2.addStretch(1)
         self.body.addLayout(row2)
+        row3 = QHBoxLayout()                      # separate row: five widgets in one row need ~700px
+        for w in (self.region, self.version, self.btn_get, self.btn_latest):
+            row3.addWidget(w)
+        row3.addStretch(1)
+        self.body.addLayout(row3)
         self.bar = QProgressBar()
         self.bar.setVisible(False)
         self.body.addWidget(self.bar)
