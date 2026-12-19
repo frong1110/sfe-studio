@@ -11,6 +11,7 @@ from bcsfe_studio.service.features.cats import CatService
 from bcsfe_studio.service.features.currency import CurrencyService
 from bcsfe_studio.service.features.flags import FlagService
 from bcsfe_studio.service.features.items import ItemListService
+from bcsfe_studio.service.features.story import StoryService
 from bcsfe_studio.service.session import SessionContext
 from bcsfe_studio.settings import Settings
 
@@ -24,5 +25,6 @@ class AppContext:
     flags: FlagService
     cats: CatService
     items: ItemListService
+    story: StoryService
     notify: Callable[[str], None]          # status-bar message
     reload_open_save: Callable[[], None]   # re-open the current file (after a restore)

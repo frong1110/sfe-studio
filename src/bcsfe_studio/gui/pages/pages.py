@@ -15,18 +15,11 @@ from bcsfe_studio.gui.pages.currency import CurrencyPage
 from bcsfe_studio.gui.pages.dashboard import DashboardPage
 from bcsfe_studio.gui.pages.items import ItemsPage
 from bcsfe_studio.gui.pages.save_manager import SaveManagerPage
+from bcsfe_studio.gui.pages.story_pages import StagesPage, TreasuresPage
 from bcsfe_studio.gui.widgets.card import Card
 from bcsfe_studio.i18n import tr
 
-__all__ = ["CatsPage", "CurrencyPage", "ItemsPage", "DashboardPage", "SaveManagerPage"]
-
-
-class StagesPage(PlaceholderPage):
-    key, phase = "stages", "Phase 4"
-
-
-class TreasuresPage(PlaceholderPage):
-    key, phase = "treasures", "Phase 4"
+__all__ = ["CatsPage", "CurrencyPage", "ItemsPage", "StagesPage", "TreasuresPage", "DashboardPage", "SaveManagerPage"]
 
 
 class MiscPage(PlaceholderPage):

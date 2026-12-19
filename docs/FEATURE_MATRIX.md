@@ -56,9 +56,9 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `clear_tutorial` | `cli/edits/clear_tutorial.py:6` | 설계 완료 | `stages` | - | 로드시 자동 적용 설정 존재 |
-| `clear_story` | `core/game/map/story.py:556` | 설계 완료 | `stages` | - | - |
-| `story_treasures` | `core/game/map/story.py:908` | 설계 완료 | `treasures` | - | - |
+| `clear_tutorial` | `cli/edits/clear_tutorial.py:6` | 테스트 완료 | `gui/pages/story_pages.py`, `service/features/story.py` | `tests/unit/test_story_service.py`, `tests/gui/test_story_pages.py` | 명시적 버튼(자동 적용 없음). 원본과 같은 필드를 추적 편집으로 변경 |
+| `clear_story` | `core/game/map/story.py:556` | 테스트 완료 | `gui/pages/story_pages.py`, `service/features/story.py` | `tests/unit/test_story_service.py`, `tests/gui/test_story_pages.py` | 스토리 9챕터: 스테이지별 클리어 횟수, 진행도 설정, 챕터 전체 클리어(선행 챕터 옵션), 초기화. 의도적 차이: 진행도를 낮출 때 원본은 해당 인덱스 스테이지를 미클리어로 되돌리지 않음 → Studio는 진행도 이상 스테이지를 모두 미클리어 처리 |
+| `story_treasures` | `core/game/map/story.py:908` | 구현 완료 | `gui/pages/story_pages.py`, `service/features/story.py` | `tests/unit/test_story_service.py`, `tests/gui/test_story_pages.py` | 스테이지별/챕터별/전체 보물 단계. 보물 그룹(treasure group) 단위 편집은 미구현. 원본 개별 편집은 스테이지 인덱스를 한 번 더 변환해 다른 스테이지에 적용될 가능성이 있음(미확인) → Studio는 표시된 스테이지에 적용 |
 | `itf_timed_scores` | `core/game/map/story.py:939` | 설계 완료 | `stages` | - | - |
 | `challenge_score` | `core/game/map/challenge.py:74` | 설계 완료 | `stages` | - | - |
 | `dojo_score` | `core/game/map/dojo.py:358` | 설계 완료 | `stages` | - | - |

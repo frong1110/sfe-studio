@@ -33,6 +33,7 @@ from bcsfe_studio.service.features.cats import CatService
 from bcsfe_studio.service.features.currency import CurrencyService
 from bcsfe_studio.service.features.flags import FlagService
 from bcsfe_studio.service.features.items import ItemListService
+from bcsfe_studio.service.features.story import StoryService
 from bcsfe_studio.service.session import SessionContext
 from bcsfe_studio.settings import Settings
 
@@ -53,7 +54,7 @@ class MainWindow(QMainWindow):
         self.tasks = TaskRunner()
         self.ctx = AppContext(session, settings, self.tasks, CurrencyService(session),
                               FlagService(session), CatService(session),
-                              ItemListService(session),
+                              ItemListService(session), StoryService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
         self.resize(1180, 760)
