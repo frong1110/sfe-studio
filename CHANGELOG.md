@@ -16,7 +16,11 @@ BCSFE Studio의 변경 이력입니다. 원본 BCSFE의 이력은 [docs/upstream
 
 - 기타 페이지에 미션·골드 패스 편집 추가, 테스트의 네트워크 접속 차단(합성 세이브로만 테스트)
 
+- 설정에 게임 데이터 관리 추가(팩 목록·최신 받기·삭제·정리·버전 불일치 경고); KR 16.0.0 실데이터로 로더 검증
+
 ## [Unreleased]
+
+- UI 보강: 리스트·탭·그룹박스·스크롤 영역 테마 추가, 맵 위젯 레이아웃(목록 찌그러짐) 수정, 메달 문구의 HTML 태그 제거(KR 16.0.0 합성 세이브 화면 확인 중 발견)
 
 ### 추가
 - Phase 0: 원본 BCSFE 3.6.1 분석 및 설계 문서(`docs/ANALYSIS.md`, `ARCHITECTURE.md`, `FEATURE_MATRIX.md`, `ROADMAP.md`, `UPSTREAM.md`), `AGENTS.md`, 새 `README.md`

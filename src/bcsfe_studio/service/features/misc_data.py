@@ -329,7 +329,13 @@ def load_medal_names(save: Any) -> dict[int, tuple[str, str]]:
     except Exception:
         logging.getLogger(__name__).exception("medal names unavailable")
         return {}
-    return {i: (r[0], r[1] if len(r) > 1 else "") for i, r in enumerate(rows) if len(r) >= 1}
+    import re
+
+    def clean(t: str) -> str:            # medal requirement texts contain <br> / markup
+        return re.sub(r"\s+", " ", re.sub(r"<[^>]*>", " ", t)).strip()
+
+    return {i: (clean(r[0]), clean(r[1]) if len(r) > 1 else "")
+            for i, r in enumerate(rows) if len(r) >= 1}
 
 
 def load_enemy_info(save: Any) -> dict[str, Any]:

@@ -70,11 +70,15 @@ class MapGroupWidget(QWidget):
         self.count_spin.setValue(1)
         self.btn_counts = QPushButton(tr("map.btn.set_counts"))
         for w in (QLabel(tr("map.star")), self.star, QLabel(tr("map.stars_to_clear")),
-                  self.stars_spin, self.btn_clear, self.btn_to, self.count_spin,
-                  self.btn_counts):
+                  self.stars_spin, self.btn_clear):
             bar.addWidget(w)
         bar.addStretch(1)
         rl.addLayout(bar)
+        bar2 = QHBoxLayout()          # two rows: one wide row squeezed the map list to nothing
+        for w in (self.btn_to, self.count_spin, self.btn_counts):
+            bar2.addWidget(w)
+        bar2.addStretch(1)
+        rl.addLayout(bar2)
         self.info = QLabel()
         self.info.setObjectName("muted")
         rl.addWidget(self.info)
@@ -95,9 +99,13 @@ class MapGroupWidget(QWidget):
         self.spins: list[QSpinBox] = []
 
         split = QSplitter()
+        left.setMinimumWidth(240)
         split.addWidget(left)
         split.addWidget(right)
-        split.setSizes([280, 700])
+        split.setChildrenCollapsible(False)
+        split.setStretchFactor(0, 0)
+        split.setStretchFactor(1, 1)
+        split.setSizes([300, 680])
         lay.addWidget(split, 1)
 
         self.search.textChanged.connect(lambda _: self._fill_maps())
