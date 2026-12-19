@@ -23,6 +23,7 @@ from typing import Any
 
 from bcsfe_studio.service.backup_service import BackupService, atomic_write
 from bcsfe_studio.service.errors import StudioError
+from bcsfe_studio.service.save_service import save_to_dict
 
 log = logging.getLogger(__name__)
 
@@ -49,7 +50,7 @@ def _verified_bytes(save: Any) -> bytes:
     except Exception as e:
         raise StudioError("error.save.serialize_failed", repr(e)) from e
     again = parse_bytes(raw, save.cc)
-    if _norm(again.to_dict()) != _norm(save.to_dict()):
+    if _norm(save_to_dict(again)) != _norm(save_to_dict(save)):
         raise StudioError("error.save.verify_failed")
     return raw
 
@@ -57,7 +58,7 @@ def _verified_bytes(save: Any) -> bytes:
 def export_dict(save: Any, include_credentials: bool = False) -> dict[str, Any]:
     from bcsfe_studio.service.server import is_secret_order_id
 
-    data: dict[str, Any] = save.to_dict()
+    data: dict[str, Any] = save_to_dict(save)
     if not include_credentials:
         for k in SENSITIVE_KEYS:
             if k in data:

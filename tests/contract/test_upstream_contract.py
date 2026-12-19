@@ -38,5 +38,7 @@ def test_synthetic_save_roundtrip(core, cc):
     again = core.SaveFile(d)
     assert again.cc == core.CountryCode(cc)
     assert again.to_data().data == d.data
-    j = again.to_dict()
-    assert core.SaveFile.from_dict(j).to_dict() == j
+    from bcsfe_studio.service.save_service import save_to_dict
+
+    j = save_to_dict(again)
+    assert save_to_dict(core.SaveFile.from_dict(j)) == j

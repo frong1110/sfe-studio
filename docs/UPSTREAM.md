@@ -43,3 +43,5 @@
 
 ### 런타임 패치(파일 수정 아님)
 - `core.ServerHandler.log_error`는 서버 기능 실행 중에만 토큰·본문을 가린 버전으로 교체하고 끝나면 복원한다(`service/server.py::masked_server_logging`). `src/bcsfe/`는 수정하지 않았다.
+- `SaveFile.to_dict()`는 `self.date/date_2/date_3/date_4.timestamp()`를 호출하며 Windows에서 epoch 이전/당일 날짜면 `OSError [Errno 22]`를 낸다(실제 Windows CI에서 확인). 파일 수정 없이 `service/save_service.py::save_to_dict`가 해당 날짜 필드를 일시적으로 OS 무관 구현으로 바꿔 호출한다. upstream에 제안할 만한 문제(날짜를 `calendar.timegm`/UTC로 변환).
+

@@ -22,7 +22,7 @@ dynamic = ["version"]
 keywords = ["battle cats", "save editor"]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-qt", "ruff", "pyinstaller"]
+dev = ["pytest", "pytest-qt", "pytest-timeout", "ruff", "pyinstaller"]
 
 [project.urls]
 Studio = "https://github.com/frong1110/sfe-studio"

@@ -26,6 +26,43 @@ class OpenedSave:
     warnings: list[str] = field(default_factory=list)  # i18n keys
 
 
+class _EpochSafeDate:
+    """Stand-in for `SaveFile.date` whose `timestamp()` never calls the OS.
+
+    Upstream `to_dict()` does `self.date.timestamp()`. On Windows that raises
+    `OSError: [Errno 22]` for naive local dates at/before the epoch (found by the first real
+    Windows CI run: an empty synthetic save has date 1970-01-01), which would make every
+    verification of such a save fail. The value is only used for comparison / JSON, and is the
+    same number the OS would return on a UTC machine.
+    """
+
+    def __init__(self, date: Any) -> None:
+        self._date = date
+
+    def timestamp(self) -> float:
+        import datetime
+
+        return (self._date - datetime.datetime(1970, 1, 1)).total_seconds()
+
+
+_DATE_FIELDS = ("date", "date_2", "date_3", "date_4")      # every `.timestamp()` in SaveFile.to_dict
+
+
+def save_to_dict(save: Any) -> dict[str, Any]:
+    """`SaveFile.to_dict()` that also works for epoch-era dates on Windows."""
+    try:
+        return save.to_dict()
+    except OSError:
+        originals = {n: getattr(save, n) for n in _DATE_FIELDS if hasattr(save, n)}
+        for name, value in originals.items():
+            setattr(save, name, _EpochSafeDate(value))
+        try:
+            return save.to_dict()
+        finally:
+            for name, value in originals.items():
+                setattr(save, name, value)
+
+
 @contextlib.contextmanager
 def _strict_parse() -> Iterator[None]:
     """Force IGNORE_PARSE_ERROR off in memory only (partial loads can corrupt on save)."""
@@ -84,7 +121,7 @@ class SaveService:
         except Exception as e:
             raise StudioError("error.save.serialize_failed", repr(e)) from e
         again = parse_bytes(data, save.cc)
-        if again.to_dict() != save.to_dict():
+        if save_to_dict(again) != save_to_dict(save):
             raise StudioError("error.save.verify_failed")
         return data
 
