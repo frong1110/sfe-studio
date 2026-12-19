@@ -66,12 +66,12 @@
 | `unlock_aku_realm / aku_chapters` | `cli/edits/aku_realm.py:6, core/game/map/aku.py:187` | 설계 완료 | `stages` | - | - |
 | `outbreaks` | `core/game/map/outbreaks.py:212` | 설계 완료 | `stages` | - | - |
 | `filibuster_reclearing` | `cli/edits/basic_items.py:404` | 설계 완료 | `stages` | - | - |
-| `sol / event / collab` | `core/game/map/event.py:828-836` | 설계 완료 | `stages` | - | 974줄 모듈; 이벤트 스테이지 이름은 게임 데이터 |
-| `gauntlets / collab_gauntlets / behemoth_culling` | `core/game/map/gauntlets.py:329-339` | 설계 완료 | `stages` | - | - |
-| `uncanny / catamin_stages` | `core/game/map/uncanny.py:46,117` | 설계 완료 | `stages` | - | - |
-| `legend_quest` | `core/game/map/legend_quest.py:370` | 설계 완료 | `stages` | - | - |
-| `towers` | `core/game/map/tower.py:66` | 설계 완료 | `stages` | - | - |
-| `zero_legends / dojo_catclaw_championships` | `core/game/map/zero_legends.py:283,289` | 설계 완료 | `stages` | - | - |
+| `sol / event / collab` | `core/game/map/event.py:828-836` | 테스트 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 3개 분류(type 0/1/2). 합성 구조로만 검증(실제 이벤트 세이브 미검증). 맵 이름은 게임 데이터(Map_Name.csv) |
+| `gauntlets / collab_gauntlets / behemoth_culling` | `core/game/map/gauntlets.py:329-339` | 테스트 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 공통 맵 편집기. 합성 세이브 왕복(저장·재열기) 검증 |
+| `uncanny / catamin_stages` | `core/game/map/uncanny.py:46,117` | 구현 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 공통 맵 편집기(언캐니 NA/13000, 고양이 드링크 B/14000). 별도의 catamin 클리어 횟수 전용 편집(UncannyChapters.change_clear_amount_catamin)은 미이식 |
+| `legend_quest` | `core/game/map/legend_quest.py:370` | 구현 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 공통 맵 편집기(D/16000) |
+| `towers` | `core/game/map/tower.py:66` | 구현 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 공통 맵 편집기(V/7000). 타워 아이템 획득 상태(item_obtain_states)는 미이식 |
+| `zero_legends / dojo_catclaw_championships` | `core/game/map/zero_legends.py:283,289` | 구현 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 공통 맵 편집기(ND/34000, G/37000). 원본의 제로 레전드 경고문은 UI에 미표시 |
 
 ## 냥코 대전쟁 기지/가마토토 (`gui/pages/gamototo.py`) — Phase 4
 

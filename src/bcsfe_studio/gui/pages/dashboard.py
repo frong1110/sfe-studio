@@ -21,6 +21,9 @@ def _change_name(key: str) -> str:
         what = parts[3] if len(parts) > 3 else parts[2]
         return tr(f"change.story.{what}", ch=int(parts[1]) + 1, stage=(int(parts[2]) + 1
                   if parts[2].isdigit() else 0))
+    if parts[0] == "map" and len(parts) >= 3:
+        nums = ",".join(x for x in parts[2:] if x.isdigit())
+        return f"{tr('map.group.' + parts[1])} [{nums}] {parts[-1] if not parts[-1].isdigit() else ''}".strip()
     if parts[0] == "story":
         return tr(f"change.story.{parts[1]}")
     if parts[0] == "items" and len(parts) == 3:

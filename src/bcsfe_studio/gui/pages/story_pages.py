@@ -21,8 +21,10 @@ from PySide6.QtWidgets import (
 from bcsfe_studio.gui.context import AppContext
 from bcsfe_studio.gui.dialogs import confirm, show_error
 from bcsfe_studio.gui.pages.base import Page
+from bcsfe_studio.gui.pages.map_widget import MapGroupWidget
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.errors import StudioError
+from bcsfe_studio.service.features.maps import BY_KEY, GROUPS
 from bcsfe_studio.service.features.story import (
     CHAPTERS,
     STAGES,
@@ -197,6 +199,38 @@ class StagesPage(_ChapterTablePage):
             tr("story.btn.tutorial"), ctx.story.clear_tutorial))
         self.buttons = {"clear": btn_clear, "progress": btn_prog, "reset": btn_reset,
                         "tutorial": btn_tut}
+        # --- category switch: story (this table) or any map group (events, gauntlets, ...) ---
+        self.category = QComboBox()
+        self.category.addItem(tr("map.group.story"), None)
+        for g in GROUPS:
+            self.category.addItem(tr(f"map.group.{g.key}"), g.key)
+        self.root.insertWidget(1, self.category)
+        self.map_widget = MapGroupWidget(ctx)
+        self.map_widget.setVisible(False)
+        self.root.insertWidget(self.root.indexOf(self.table) + 1, self.map_widget, 1)
+        self._story_widgets = [self.chapter, self.info, self.table, self.prereq,
+                               self.progress_spin, *self.buttons.values()]
+        self.category.currentIndexChanged.connect(lambda _: self._category_changed())
+
+    def _map_mode(self) -> bool:
+        return self.category.currentData() is not None
+
+    def _category_changed(self) -> None:
+        mm = self._map_mode()
+        for w in self._story_widgets:
+            w.setVisible(not mm)
+        self.map_widget.setVisible(mm)
+        if mm:
+            self.hint.setVisible(False)
+            self.map_widget.set_group(BY_KEY[self.category.currentData()])
+        else:
+            self.refresh()
+
+    def activated(self) -> None:
+        if self._map_mode():
+            self.map_widget.activated()
+        else:
+            super().activated()
 
     def values(self, ch: int) -> list[int]:
         return self.ctx.story.clear_times(ch)
@@ -211,6 +245,9 @@ class StagesPage(_ChapterTablePage):
         return tr("story.progress_info", p=self.ctx.story.progress(ch), total=STAGES)
 
     def refresh(self) -> None:
+        if self._map_mode():
+            self.map_widget.refresh()
+            return
         super().refresh()
         has = self.ctx.session.has_save
         for b in self.buttons.values():
