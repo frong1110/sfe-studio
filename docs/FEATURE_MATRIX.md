@@ -50,7 +50,7 @@
 | `unlock_remove_cat_guide` | `cli/edits/cat_editor.py:719` | 테스트 완료 | `gui/pages/cats.py`, `service/features/cats.py` | `tests/unit/test_cats_service.py`, `tests/gui/test_cats_page.py` | - |
 | `cats (통합 편집, SEPARATE_CAT_EDIT_OPTIONS=False 경로)` | `cli/edits/cat_editor.py (`edit_cats`)` | 보류 | `cats` | - | GUI는 항상 분리 방식(SEPARATE_CAT_EDIT_OPTIONS=True 경로)으로 통일 |
 | `special_skills` | `cli/edits/basic_items.py:395 / core/game/catbase/special_skill.py` | 테스트 완료 | `gui/pages/skills_widget.py`, `service/features/skills.py` | `tests/gui/test_misc_page.py` | 기타 게임 데이터 탭. KR 16.0.0 실데이터로 10개 스킬명·최대값 로드 확인(스크립트, 계약 테스트에는 미포함). 게임 내 동작 미확인. 원본의 랜덤 범위(Upgrade.base_range)는 미이식(원본 편집 경로에서도 사용되지 않음) |
-| `cat_storage` | `cli/edits/storage.py` | 설계 완료 | `cats` | - | - |
+| `cat_storage` | `cli/edits/storage.py` | 테스트 완료 | `gui/pages/storage_widget.py`, `service/features/storage.py` | `tests/gui/test_misc_page.py` | 기타 게임 데이터 탭. 고양이·특수 스킬 추가(빈 칸 부족 시 부분 추가 없이 거부), 제거, 비우기. 합성 세이브만 테스트. 게임 내 동작 미확인. 원본의 스킬 공간 검사 결함은 수정(실제 개수 기준) |
 
 ## 스테이지/보물 (`gui/pages/stages.py`, `treasures.py`) — Phase 4
 

@@ -30,6 +30,7 @@ from bcsfe_studio.gui.context import AppContext
 from bcsfe_studio.gui.dialogs import confirm, show_error
 from bcsfe_studio.gui.pages.base import Page
 from bcsfe_studio.gui.pages.skills_widget import SpecialSkillsWidget
+from bcsfe_studio.gui.pages.storage_widget import StorageWidget
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.errors import StudioError
 from bcsfe_studio.service.features.gamoto import GamotoCatalog, load_gamoto_catalog
@@ -295,9 +296,12 @@ class MiscPage(Page):
         self.tabs.addTab(self.scheme, tr("misc.scheme.tab"))
         self.skills = SpecialSkillsWidget(ctx)
         self.tabs.addTab(self.skills, tr("skills.tab"))
+        self.storage = StorageWidget(ctx)
+        self.tabs.addTab(self.storage, tr("storage.tab"))
         self.root.addWidget(self.tabs, 1)
 
     def refresh(self) -> None:
+        self.storage.refresh()
         self.skills.refresh()
         self.scheme.refresh()
         self.gamoto.refresh()
@@ -315,6 +319,7 @@ class MiscPage(Page):
         self.missions.activated()
         self.scheme.activated()
         self.skills.activated()
+        self.storage.activated()
 
 
 

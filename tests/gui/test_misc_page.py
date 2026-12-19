@@ -213,6 +213,40 @@ def test_special_skills_tab(page, win):
         win.ctx.skills.set_levels(t.cat, {1: (11, 0)})
 
 
+def test_storage_tab(page, win, monkeypatch):
+    from bcsfe.core.game.catbase.cat import StorageItem
+    from bcsfe_studio.service.features.cats import CatCatalog, CatMeta
+    from bcsfe_studio.service.features.skills import SkillCatalog
+
+    win.session.save.cats.storage_items = [StorageItem.init() for _ in range(4)]
+    t = page.storage
+    t.cats = CatCatalog({5: CatMeta(5, ("별냥이",))}, True)
+    t.skills = SkillCatalog(["냥코포", "속도"], [1, 1], [0, 0])
+    t._for = win.session.opened
+    t._fill_combos()
+    t.refresh()
+    assert t.skill_combo.count() == 2 and t.cat_combo.count() >= 1
+    t.cat_qty.setValue(2)
+    t.btn_add_cat.click()
+    assert [(s.item_type, s.item_id) for s in win.session.save.cats.storage_items][:2] \
+        == [(1, t.cat_combo.currentData())] * 2
+    t.skill_qty.setValue(3)                           # needs 3, only 2 free -> refused, no partial
+    monkeypatch.setattr("bcsfe_studio.gui.pages.storage_widget.show_error", lambda *a: None)
+    t.btn_add_skill.click()
+    assert win.ctx.storage.free() == 2
+    t.skill_qty.setValue(1)
+    t.btn_add_skill.click()
+    assert win.ctx.storage.free() == 1 and "냥코포" in t.list.item(2).text()
+    t.list.item(0).setSelected(True)
+    t.btn_remove.click()
+    assert win.ctx.storage.free() == 2
+    win.undo()
+    assert win.ctx.storage.free() == 1
+    monkeypatch.setattr("bcsfe_studio.gui.pages.storage_widget.confirm", lambda *a, **k: True)
+    t.btn_clear.click()
+    assert win.ctx.storage.free() == 4
+
+
 def test_gold_pass_buttons(page, win, monkeypatch):
     d = page.data
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.confirm", lambda *a, **k: False)

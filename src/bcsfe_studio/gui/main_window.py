@@ -39,6 +39,7 @@ from bcsfe_studio.service.features.misc_data import MiscService
 from bcsfe_studio.service.features.scores import ScoreService
 from bcsfe_studio.service.features.skills import SkillService
 from bcsfe_studio.service.features.special_stages import SpecialStageService
+from bcsfe_studio.service.features.storage import StorageService
 from bcsfe_studio.service.features.story import StoryService
 from bcsfe_studio.service.session import SessionContext
 from bcsfe_studio.settings import Settings
@@ -68,6 +69,7 @@ class MainWindow(QMainWindow):
                               MiscService(session),
                               BattleItemService(session),
                               SkillService(session),
+                              StorageService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
         self.resize(1180, 760)
