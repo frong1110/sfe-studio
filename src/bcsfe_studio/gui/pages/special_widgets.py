@@ -310,3 +310,107 @@ class OutbreakWidget(_Base):
             box.clicked.connect(lambda _=False, s=sid, b=box: self._toggle(s, b))
             self.table.setCellWidget(r, 2, box)
             self.boxes[sid] = box
+
+
+class ItfWidget(_Base):
+    """ItF timed scores (real chapters 3..5)."""
+
+    def __init__(self, ctx: AppContext, stage_names: Callable[[int], list[str]]) -> None:
+        super().__init__(ctx)
+        self.stage_names = stage_names
+        self.hint.setText(tr("special.itf.hint"))
+        row = QHBoxLayout()
+        self.chapter = QComboBox()
+        for i, real in enumerate(ctx.story.ITF):
+            self.chapter.addItem(tr("special.itf.chapter", n=i + 1), real)
+        mx = ctx.story.max_itf_score()
+        self.low, self.high = QSpinBox(), QSpinBox()
+        for sp in (self.low, self.high):
+            sp.setRange(0, mx)
+            sp.setKeyboardTracking(False)
+        self.btn_chapter = QPushButton(tr("special.itf.apply_chapter"))
+        self.btn_all = QPushButton(tr("special.itf.apply_all"))
+        for w in (self.chapter, QLabel(tr("special.itf.min")), self.low,
+                  QLabel(tr("special.itf.max")), self.high, self.btn_chapter, self.btn_all):
+            row.addWidget(w)
+        row.addStretch(1)
+        self.lay.addLayout(row)
+        self.table = QTableWidget(0, 3)
+        self.table.setHorizontalHeaderLabels(
+            [tr("story.col.no"), tr("story.col.name"), tr("special.itf.col")])
+        self.table.verticalHeader().setVisible(False)
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        self.lay.addWidget(self.table, 1)
+        self.spins: list[QSpinBox] = []
+        self.chapter.currentIndexChanged.connect(lambda _: self.refresh())
+        self.btn_chapter.clicked.connect(lambda: self._do(
+            tr("special.itf.apply_chapter"), lambda: self.ctx.story.set_itf_scores(
+                [self.chapter.currentData()], None, self.low.value(), self.high.value())))
+        self.btn_all.clicked.connect(lambda: self._do(
+            tr("special.itf.apply_all"), lambda: self.ctx.story.set_itf_scores(
+                list(self.ctx.story.ITF), None, self.low.value(), self.high.value())))
+
+    def refresh(self) -> None:
+        has = self.ctx.session.has_save
+        for w in (self.chapter, self.low, self.high, self.btn_chapter, self.btn_all):
+            w.setEnabled(has)
+        self.hint.setText(tr("special.itf.hint") if has else tr("story.no_save"))
+        idx = self.chapter.currentData()
+        scores = self.ctx.story.itf_scores(idx) if has else []
+        names = self.stage_names(idx)
+        self.table.setRowCount(len(scores))
+        self.spins = []
+        mx = self.ctx.story.max_itf_score()
+        for r, v in enumerate(scores):
+            it = QTableWidgetItem(str(r + 1))
+            it.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.table.setItem(r, 0, it)
+            self.table.setItem(r, 1, QTableWidgetItem(names[r] if r < len(names) else ""))
+            sp = QSpinBox()
+            sp.setRange(0, mx)
+            sp.setValue(v)
+            sp.setKeyboardTracking(False)
+            sp.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+            sp.editingFinished.connect(lambda s=r, b=sp: self._do(
+                tr("special.itf.col"),
+                lambda: self.ctx.story.set_itf_scores([self.chapter.currentData()], [s],
+                                                      b.value())))
+            self.table.setCellWidget(r, 2, sp)
+            self.spins.append(sp)
+
+
+class ScoresWidget(_Base):
+    """Challenge battle + Dojo scores."""
+
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__(ctx)
+        self.hint.setText(tr("special.scores.hint"))
+        self.sc = ctx.scores
+        self.challenge, self.dojo = QSpinBox(), QSpinBox()
+        self.btn_challenge = QPushButton(tr("special.scores.apply"))
+        self.btn_dojo = QPushButton(tr("special.scores.apply"))
+        for label, spin, btn in ((tr("special.scores.challenge"), self.challenge,
+                                  self.btn_challenge),
+                                 (tr("special.scores.dojo"), self.dojo, self.btn_dojo)):
+            spin.setRange(0, 2**31 - 1)
+            spin.setKeyboardTracking(False)
+            row = QHBoxLayout()
+            row.addWidget(QLabel(label))
+            row.addWidget(spin, 1)
+            row.addWidget(btn)
+            self.lay.addLayout(row)
+        self.lay.addStretch(1)
+        self.btn_challenge.clicked.connect(lambda: self._do(
+            tr("special.scores.challenge"),
+            lambda: self.sc.set_challenge_score(self.challenge.value())))
+        self.btn_dojo.clicked.connect(lambda: self._do(
+            tr("special.scores.dojo"), lambda: self.sc.set_dojo_score(self.dojo.value())))
+
+    def refresh(self) -> None:
+        has = self.ctx.session.has_save
+        for w in (self.challenge, self.dojo, self.btn_challenge, self.btn_dojo):
+            w.setEnabled(has)
+        if has:
+            self.challenge.setValue(self.sc.challenge_score())
+            self.dojo.setValue(self.sc.dojo_score())

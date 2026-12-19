@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -17,12 +17,19 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
 )
+from shiboken6 import isValid
 
 from bcsfe_studio.gui.context import AppContext
 from bcsfe_studio.gui.dialogs import confirm, show_error
 from bcsfe_studio.gui.pages.base import Page
 from bcsfe_studio.gui.pages.map_widget import MapGroupWidget
-from bcsfe_studio.gui.pages.special_widgets import AkuWidget, EnigmaWidget, OutbreakWidget
+from bcsfe_studio.gui.pages.special_widgets import (
+    AkuWidget,
+    EnigmaWidget,
+    ItfWidget,
+    OutbreakWidget,
+    ScoresWidget,
+)
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.errors import StudioError
 from bcsfe_studio.service.features.maps import BY_KEY, GROUPS
@@ -31,6 +38,7 @@ from bcsfe_studio.service.features.story import (
     STAGES,
     chapter_type,
     load_story_names,
+    load_treasure_groups,
 )
 
 
@@ -211,11 +219,13 @@ class StagesPage(_ChapterTablePage):
         self.root.insertWidget(self.root.indexOf(self.table) + 1, self.map_widget, 1)
         self._story_widgets = [self.chapter, self.info, self.table, self.prereq,
                                self.progress_spin, *self.buttons.values()]
-        for key in ("enigma", "aku", "outbreak"):
+        for key in ("enigma", "aku", "outbreak", "itf", "scores"):
             self.category.addItem(tr(f"special.group.{key}"), key)
         self.specials: dict[str, Any] = {
             "enigma": EnigmaWidget(ctx), "aku": AkuWidget(ctx),
             "outbreak": OutbreakWidget(ctx, lambda ch: self.stage_names(ch)),
+            "itf": ItfWidget(ctx, lambda ch: self.stage_names(ch)),
+            "scores": ScoresWidget(ctx),
         }
         for w in self.specials.values():
             w.setVisible(False)
@@ -308,6 +318,24 @@ class TreasuresPage(_ChapterTablePage):
         self.all_chapters = QPushButton(tr("story.btn.all_chapters_max"))
         self.all_chapters.clicked.connect(self._all_chapters)
         self.extra_bar.addWidget(self.all_chapters)
+        # treasure groups (per chapter type; loaded lazily from game data)
+        self.groups: dict[int, list[tuple[str, list[int]]]] = {}
+        self._groups_for: object | None = None
+        self._groups_loading = False
+        grow = QHBoxLayout()
+        self.group_box = QComboBox()
+        self.group_level = QSpinBox()
+        self.group_level.setRange(0, ctx.story.max_treasure())
+        self.group_level.setValue(3)
+        self.group_apply = QPushButton(tr("story.group.apply"))
+        self.group_apply.clicked.connect(self._apply_group)
+        grow.addWidget(QLabel(tr("story.group.label")))
+        grow.addWidget(self.group_box, 1)
+        grow.addWidget(QLabel(tr("story.col.treasure")))
+        grow.addWidget(self.group_level)
+        grow.addWidget(self.group_apply)
+        self.root.insertLayout(self.root.indexOf(self.info), grow)
+        self.chapter.currentIndexChanged.connect(lambda _: self._load_groups())
 
     def values(self, ch: int) -> list[int]:
         return self.ctx.story.treasures(ch)
@@ -323,10 +351,73 @@ class TreasuresPage(_ChapterTablePage):
         legend = ", ".join(f"{i + 1}={t}" for i, t in enumerate(tt))
         return tr("story.treasure_info", legend=legend or "1, 2, 3")
 
+    def activated(self) -> None:
+        super().activated()
+        self._load_groups()
+
+    def _group_key(self) -> int:
+        if self._groups_for is not self.ctx.session.opened:      # another save -> drop cache
+            self._groups_for = self.ctx.session.opened
+            self.groups = {}
+        return chapter_type(self.chapter.currentIndex())
+
+    def _load_groups(self) -> None:
+        s = self.ctx.session
+        if not s.has_save:
+            return
+        key = self._group_key()
+        if key in self.groups:
+            self._fill_groups()
+            return
+        if self._groups_loading:
+            return
+        save, ctype, opened = s.save, key, s.opened
+        self._groups_loading = True
+
+        def done(res: dict[str, Any]) -> None:
+            if not isValid(self):
+                return
+            self._groups_loading = False
+            if self.ctx.session.opened is not opened:
+                return
+            self.groups[key] = res["groups"]
+            self._fill_groups()
+
+        def failed(_e: BaseException) -> None:
+            if not isValid(self):
+                return
+            self._groups_loading = False
+            if self.ctx.session.opened is not opened:
+                return
+            self.groups[key] = []
+            self._fill_groups()
+
+        if not self.ctx.tasks.run("story.groups", lambda: load_treasure_groups(save, ctype),
+                                  done, failed):
+            self._groups_loading = False
+            QTimer.singleShot(300, self._load_groups)
+
+    def _fill_groups(self) -> None:
+        groups = self.groups.get(self._group_key(), [])
+        self.group_box.clear()
+        for i, (name, ids) in enumerate(groups):
+            self.group_box.addItem(f"{name or tr('story.group.n', n=i + 1)} ({len(ids)})", ids)
+        self.refresh()
+
+    def _apply_group(self) -> None:
+        ids = self.group_box.currentData()
+        if ids is not None:
+            self._do(tr("story.group.apply"), lambda: self.ctx.story.set_treasure_group(
+                self.chapter.currentIndex(), ids, self.group_level.value()))
+
     def refresh(self) -> None:
         super().refresh()
         for b in (*self.level_btns, self.all_chapters):
             b.setEnabled(self.ctx.session.has_save)
+        ok = self.ctx.session.has_save and self.group_box.count() > 0
+        self.group_box.setEnabled(ok)
+        self.group_level.setEnabled(ok)
+        self.group_apply.setEnabled(ok)
 
     def _all_chapters(self) -> None:
         if confirm(self, tr("story.confirm_all_treasure")):

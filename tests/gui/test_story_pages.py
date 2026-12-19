@@ -10,6 +10,8 @@ NAMES = {"chapters": [f"챕터{i}" for i in range(9)],
 @pytest.fixture
 def fake_names(monkeypatch):
     monkeypatch.setattr("bcsfe_studio.gui.pages.story_pages.load_story_names", lambda s: NAMES)
+    monkeypatch.setattr("bcsfe_studio.gui.pages.story_pages.load_treasure_groups",
+                        lambda s, t: {"groups": [("그룹A", [0, 1, 2]), ("그룹B", [3])]})
 
 
 def show(qtbot, win, path, key):
@@ -80,3 +82,14 @@ def test_works_without_game_data(qtbot, win, save_file, monkeypatch):
     page.spins[0].setValue(1)
     page.spins[0].editingFinished.emit()
     assert win.ctx.story.clear_times(0)[0] == 1
+
+
+def test_treasure_group_apply(qtbot, win, save_file, fake_names):
+    page = show(qtbot, win, save_file, "treasures")
+    qtbot.waitUntil(lambda: page.group_box.count() == 2, timeout=5000)
+    assert "그룹A" in page.group_box.itemText(0)
+    page.group_level.setValue(2)
+    page.group_apply.click()
+    assert win.ctx.story.treasures(0)[:4] == [2, 2, 2, 0]
+    win.undo()
+    assert win.ctx.story.treasures(0)[:3] == [0, 0, 0]

@@ -34,6 +34,7 @@ from bcsfe_studio.service.features.currency import CurrencyService
 from bcsfe_studio.service.features.flags import FlagService
 from bcsfe_studio.service.features.items import ItemListService
 from bcsfe_studio.service.features.maps import MapService
+from bcsfe_studio.service.features.scores import ScoreService
 from bcsfe_studio.service.features.special_stages import SpecialStageService
 from bcsfe_studio.service.features.story import StoryService
 from bcsfe_studio.service.session import SessionContext
@@ -59,6 +60,7 @@ class MainWindow(QMainWindow):
                               ItemListService(session), StoryService(session),
                               MapService(session),
                               SpecialStageService(session),
+                              ScoreService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
         self.resize(1180, 760)
