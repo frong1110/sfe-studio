@@ -73,6 +73,7 @@ sfe-studio/
 │  ├─ bcsfe/               ← upstream (무수정 원칙)
 │  └─ bcsfe_studio/
 │     ├─ __main__.py       앱 진입(GUI). bcsfe.__main__ 은 import 하지 않음
+│     ├─ selftest.py       `--selftest`(헤드리스 core 라운드트립, CI의 EXE 검증용)
 │     ├─ app.py            QApplication, DPI/폰트, 예외 훅, 로깅 초기화
 │     ├─ paths.py          %APPDATA%\sfeStudio 등 데이터 위치 (설정·백업·캐시·로그)
 │     ├─ i18n/             번역 로더 + locales/{ko,en}.properties (upstream과 같은 형식, 폴백 ko→en→키)

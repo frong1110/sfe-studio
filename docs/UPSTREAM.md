@@ -17,10 +17,13 @@
 3. 원본 문서(`README.md`, `CHANGELOG.md`)는 `docs/upstream/`로 이동했다(새 README/CHANGELOG를 위해). 이 이동은 git rename으로 추적된다.
 4. 원 저작권·라이선스 고지를 유지하고, 앱 About 화면과 릴리스에 원 프로젝트를 명시한다.
 
-## 수정 기록 (src/bcsfe)
+## 수정 기록 (upstream 소유 파일)
 | 날짜 | 파일 | 변경 | 이유 | upstream 제안 가능 |
 |---|---|---|---|---|
-| (없음) | | | | |
+| 2026-12-19 | `pyproject.toml` | 패키지명 `bcsfe-studio`, Python ≥3.10, PySide6 의존성, `[project.scripts]`에 `sfe-studio`, 패키지 데이터/ruff/pytest 설정 | Studio 패키징. **upstream 병합 시 이 파일은 항상 수동 병합**(upstream 의존성 변경만 반영) | 아니오 |
+| 2026-12-19 | `.gitignore` | `/dist/`, `/build/`, `/image_cache/` 추가 | 빌드/자산 캐시 제외 | 아니오 |
+
+`src/bcsfe/` 내부 파일은 수정하지 않았다.
 
 ## 업데이트 반영 절차
 1. 원격 추가(최초 1회): `git remote add upstream https://codeberg.org/fieryhenry/BCSFE-Python.git`

@@ -3,38 +3,63 @@ requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "bcsfe"
-authors = [{ name = "fieryhenry" }]
-description = "A save file editor for The Battle Cats"
+name = "bcsfe-studio"
+authors = [{ name = "fieryhenry (BCSFE)" }, { name = "BCSFE Studio contributors" }]
+description = "Windows GUI for the BCSFE Battle Cats save editor (based on BCSFE-Python)"
 license = "GPL-3.0-or-later"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: End Users/Desktop",
   "Topic :: Utilities",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
   "Operating System :: OS Independent",
 ]
-dependencies = ["pyjwt", "requests", "pyyaml", "argparse"]
+dependencies = ["pyjwt", "requests", "pyyaml", "PySide6>=6.6"]
 dynamic = ["version"]
-keywords = ["battle cats", "save editor", "hacking"]
+keywords = ["battle cats", "save editor"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-qt", "ruff", "pyinstaller"]
 
 [project.urls]
+Studio = "https://github.com/frong1110/sfe-studio"
 Homepage = "https://codeberg.org/fieryhenry/BCSFE-Python"
 Repository = "https://codeberg.org/fieryhenry/BCSFE-Python"
 Issues = "https://codeberg.org/fieryhenry/BCSFE-Python/issues"
 Changelog = "https://codeberg.org/fieryhenry/BCSFE-Python/raw/branch/main/CHANGELOG.md"
 
 [tool.setuptools.dynamic]
-version = { attr = "bcsfe.__version__" }
+version = { attr = "bcsfe_studio.__version__" }
 
 [tool.setuptools]
 package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+bcsfe = ["files/**/*", "py.typed"]
+bcsfe_studio = ["i18n/locales/*.properties"]
 
 [tool.pyright]
 typeCheckingMode = "strict"
 
 [project.scripts]
 bcsfe = "bcsfe:run"
+sfe-studio = "bcsfe_studio.app:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["src/bcsfe", "tests/test_parse.py"]  # upstream code is not linted
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]  # long SVG/QSS/regex literals are intentional

@@ -7,5 +7,8 @@ BCSFE Studio의 변경 이력입니다. 원본 BCSFE의 이력은 [docs/upstream
 ### 추가
 - Phase 0: 원본 BCSFE 3.6.1 분석 및 설계 문서(`docs/ANALYSIS.md`, `ARCHITECTURE.md`, `FEATURE_MATRIX.md`, `ROADMAP.md`, `UPSTREAM.md`), `AGENTS.md`, 새 `README.md`
 
+- Phase 1: `bcsfe_studio` 패키지(PySide6 메인 창, 사이드바 탐색, 다크/라이트 테마, 한국어/영어 i18n, core 부트스트랩·대화형 가드, 로그 마스킹), 테스트 26개, PyInstaller spec, GitHub Actions CI(Linux 테스트 + Windows 빌드), `tools/fetch_wiki_icons.py`
+
 ### 변경
 - 원본 `README.md`, `CHANGELOG.md`를 `docs/upstream/`로 이동(이유: 프로젝트 자체 문서 확보. `src/bcsfe`는 무수정)
+- `pyproject.toml`을 Studio용으로 변경(`docs/UPSTREAM.md` 수정 기록 참고)

@@ -7,7 +7,13 @@ Images are copyrighted game assets: they are saved ONLY to a local cache dir
 requests, resumable (skips existing files), uses the public MediaWiki API.
 Usage: python tools/fetch_wiki_icons.py OUT_DIR [--delay 0.3] [--limit N]
 """
-import argparse, json, re, sys, time, urllib.parse, urllib.request
+import argparse
+import json
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 API = "https://battle-cats.fandom.com/api.php"
@@ -42,17 +48,20 @@ def main() -> int:
     ap.add_argument("--delay", type=float, default=0.3)
     ap.add_argument("--limit", type=int, default=0)
     a = ap.parse_args()
-    out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
     got = skipped = failed = 0
     for name, url in list_icons(a.delay):
         dest = out / name
         if dest.exists() and dest.stat().st_size > 0:
-            skipped += 1; continue
+            skipped += 1
+            continue
         try:
             dest.write_bytes(get(url.split("/revision/")[0]))
             got += 1
         except Exception as e:  # noqa: BLE001
-            failed += 1; print(f"fail {name}: {e}", file=sys.stderr)
+            failed += 1
+            print(f"fail {name}: {e}", file=sys.stderr)
         time.sleep(a.delay)
         if a.limit and got >= a.limit:
             break

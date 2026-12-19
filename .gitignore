@@ -13,3 +13,6 @@ pyrightconfig.json
 
 # local caches of third-party game assets (never commit)
 /image_cache/
+/dist/
+/build/
+*.spec.bak

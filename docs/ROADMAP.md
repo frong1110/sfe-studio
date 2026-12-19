@@ -1,7 +1,7 @@
 # ROADMAP — 개발 단계 및 진행 상황
 
 > 기준 문서: **계획과 진행 상태**의 단일 기준. 기능별 상태는 `FEATURE_MATRIX.md`가 기준이므로 여기서는 반복하지 않는다.
-> 갱신일: 2026-12-19 · 현재: **Phase 0 완료·main 머지(PR #1), Phase 1 착수 대기**
+> 갱신일: 2026-12-19 · 현재: **Phase 1 구현 완료(Linux 검증), Windows CI 결과 대기**
 
 ## 사용자 결정이 필요한 항목
 
@@ -21,13 +21,16 @@
 - [x] 문서 체계 → `AGENTS.md`, `UPSTREAM.md`, `README.md`, `CHANGELOG.md`
 - [x] 사용자 승인 및 main 머지(PR #1), D1·D4 결정 반영
 
-## Phase 1 — 기반 구축
-- `pyproject.toml` 정비(스튜디오 패키지, Python ≥3.10, PySide6, 개발 의존성), ruff/pyright/pytest 설정
-- `bcsfe_studio` 골격: `paths`, `i18n`(ko/en), `service/bootstrap`(+대화형 가드), `SessionContext`(캐시 초기화)
-- MainWindow, 사이드바/페이지 전환, 디자인 토큰·다크/라이트 QSS, 위젯 기초(Card, IntFieldEditor, Toast)
-- CI 1차: ruff + pytest(Linux, offscreen) + Windows에서 import/selftest
-- **스파이크**: (a) 가드 방식 검증, (b) KR 팩 한국어 이름을 EN/JP 세이브에 적용 가능성, (c) Windows PyInstaller 최소 번들
-- 완료 기준: 앱이 빈 상태로 실행되고 페이지 전환·테마 전환 동작, 테스트 통과
+## Phase 1 — 기반 구축 (구현 완료 · Windows 미검증)
+- [x] `pyproject.toml` 정비(Python ≥3.10, PySide6, dev 의존성, ruff/pytest 설정)
+- [x] `bcsfe_studio` 골격: `paths`(%APPDATA%\\sfeStudio), `settings`, `i18n`(ko/en, 폴백), `service/bootstrap`(core 초기화+대화형 가드), `session`(캐시 초기화), `redact`(로그 마스킹), `selftest`
+- [x] MainWindow(상단 바·사이드바·상태바), 페이지 전환, 디자인 토큰 + 다크/라이트 QSS, SVG 아이콘, Card 위젯, 설정 화면(테마/언어)
+- [x] 테스트 26개(unit·contract·gui) 통과 — Linux/Python 3.13 실행. 3.10·3.12는 CI 매트릭스에서 확인 예정
+- [x] 스파이크 (a) 가드 방식: 동작 확인(입력 차단·출력 로그 우회). (c) PyInstaller onedir: **Linux에서** 빌드·`--selftest`·GUI 기동(offscreen) 성공, 214MB
+- [ ] 스파이크 (b) KR 팩 한국어 이름을 EN/JP 세이브에 적용 → Phase 3 시작 시
+- [ ] Windows: CI(`.github/workflows/ci.yml`) 첫 실행 결과 확인 (EXE 빌드·selftest·한글 경로)
+- 미구현(의도): 상단 버튼은 비활성, 대시보드는 빈 상태, 나머지 페이지는 "Phase N에서 구현" 안내 — 실제 데이터를 흉내내지 않음
+- 알려진 미완: 앱 아이콘(Phase 6), 언어 변경은 재시작 필요, DPI/한글 폰트는 Windows에서 확인 필요
 
 ## Phase 2 — MVP
 - 열기(검증·경고), 자동 백업, 저장(원자적·재검증), 다른 이름으로, 종료 시 경고
