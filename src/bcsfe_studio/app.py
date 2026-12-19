@@ -48,4 +48,5 @@ def main(argv: list[str] | None = None) -> int:
     bootstrap.init_core()
     win = MainWindow(settings)
     win.show()
+    win.check_recovery()
     return app.exec()

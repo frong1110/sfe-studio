@@ -17,7 +17,9 @@ def win(qtbot, core, tmp_path, monkeypatch):
     monkeypatch.setattr("bcsfe_studio.gui.main_window.ask_unsaved",
                         lambda _p: UnsavedChoice.DISCARD)
     i18n.set_language("ko")
-    w = MainWindow(Settings(), SessionContext(BackupService(tmp_path / "bk")))
+    from bcsfe_studio.service.recovery import RecoveryService
+    w = MainWindow(Settings(), SessionContext(BackupService(tmp_path / "bk")),
+                   RecoveryService(tmp_path / "recovery"))
     qtbot.addWidget(w)
     return w
 
