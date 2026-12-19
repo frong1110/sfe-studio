@@ -44,3 +44,29 @@ def errors(monkeypatch):
 def open_and_wait(qtbot, win, path):
     assert win.open_path(path)
     qtbot.waitUntil(lambda: win.session.has_save and not win.tasks.busy, timeout=10000)
+
+
+@pytest.fixture
+def cat_save_file(core, tmp_path):
+    """Synthetic save with 30 cats (an empty SaveFile has none)."""
+    from bcsfe.core.game.catbase.cat import Cat
+
+    sf = core.SaveFile(cc=core.CountryCode("en"), gv=core.GameVersion(150000))
+    sf.cats.cats = [Cat.init(i) for i in range(30)]
+    for c in sf.cats.cats:
+        c.talents = []
+    p = tmp_path / "SAVE_DATA"
+    p.write_bytes(sf.to_data().data)
+    return p
+
+
+@pytest.fixture
+def fake_catalog(monkeypatch):
+    """Network-free game data for the cats page."""
+    from bcsfe_studio.service.features.cats import CatCatalog, CatMeta
+
+    meta = {i: CatMeta(i, (f"고양이{i}", f"진화{i}", f"참{i}"), i % 6, 3, 40, 70, True)
+            for i in range(30)}
+    cat = CatCatalog(meta, True, True, False)
+    monkeypatch.setattr("bcsfe_studio.gui.pages.cats.load_core_catalog", lambda _s: cat)
+    return cat

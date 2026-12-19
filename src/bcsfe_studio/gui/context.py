@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from bcsfe_studio.gui.tasks import TaskRunner
+from bcsfe_studio.service.features.cats import CatService
 from bcsfe_studio.service.features.currency import CurrencyService
 from bcsfe_studio.service.features.flags import FlagService
 from bcsfe_studio.service.session import SessionContext
@@ -20,5 +21,6 @@ class AppContext:
     tasks: TaskRunner
     currency: CurrencyService
     flags: FlagService
+    cats: CatService
     notify: Callable[[str], None]          # status-bar message
     reload_open_save: Callable[[], None]   # re-open the current file (after a restore)

@@ -29,6 +29,9 @@ class Page(QWidget):
     def refresh(self) -> None:
         """Re-read state from the session. Default: nothing to do."""
 
+    def activated(self) -> None:
+        """The page was navigated to (lazy loading hook). Default: nothing."""
+
     def finish(self) -> None:
         self.root.addStretch(1)
 
