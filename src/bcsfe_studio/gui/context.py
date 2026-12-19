@@ -10,6 +10,7 @@ from bcsfe_studio.gui.tasks import TaskRunner
 from bcsfe_studio.service.features.cats import CatService
 from bcsfe_studio.service.features.currency import CurrencyService
 from bcsfe_studio.service.features.flags import FlagService
+from bcsfe_studio.service.features.gamoto import GamotoService
 from bcsfe_studio.service.features.items import ItemListService
 from bcsfe_studio.service.features.maps import MapService
 from bcsfe_studio.service.features.scores import ScoreService
@@ -32,5 +33,6 @@ class AppContext:
     maps: MapService
     special: SpecialStageService
     scores: ScoreService
+    gamoto: GamotoService
     notify: Callable[[str], None]          # status-bar message
     reload_open_save: Callable[[], None]   # re-open the current file (after a restore)

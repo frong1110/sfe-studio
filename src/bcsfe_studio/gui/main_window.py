@@ -32,6 +32,7 @@ from bcsfe_studio.service.errors import StudioError
 from bcsfe_studio.service.features.cats import CatService
 from bcsfe_studio.service.features.currency import CurrencyService
 from bcsfe_studio.service.features.flags import FlagService
+from bcsfe_studio.service.features.gamoto import GamotoService
 from bcsfe_studio.service.features.items import ItemListService
 from bcsfe_studio.service.features.maps import MapService
 from bcsfe_studio.service.features.scores import ScoreService
@@ -61,6 +62,7 @@ class MainWindow(QMainWindow):
                               MapService(session),
                               SpecialStageService(session),
                               ScoreService(session),
+                              GamotoService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
         self.resize(1180, 760)
