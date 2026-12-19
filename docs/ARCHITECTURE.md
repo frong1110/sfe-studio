@@ -74,7 +74,7 @@ sfe-studio/
 │  └─ bcsfe_studio/
 │     ├─ __main__.py       앱 진입(GUI). bcsfe.__main__ 은 import 하지 않음
 │     ├─ app.py            QApplication, DPI/폰트, 예외 훅, 로깅 초기화
-│     ├─ paths.py          %APPDATA%\BCSFEStudio 등 데이터 위치 (설정·백업·캐시·로그)
+│     ├─ paths.py          %APPDATA%\sfeStudio 등 데이터 위치 (설정·백업·캐시·로그)
 │     ├─ i18n/             번역 로더 + locales/{ko,en}.properties (upstream과 같은 형식, 폴백 ko→en→키)
 │     ├─ service/          bootstrap · session · save_service · backup · changes · validators · tasks
 │     │  └─ features/      currency.py cats.py stages.py … (FEATURE_MATRIX 그룹 단위)
@@ -100,14 +100,14 @@ sfe-studio/
 | 패키징 | PyInstaller **onedir 우선**, onefile은 후속 비교 | onedir: 시작 빠름·백신 오탐 적음·LGPL 준수 쉬움. onefile: 배포 간편, 시작 시 압축 해제로 느리고 오탐 가능. 비교 측정은 Phase 6 |
 | 테스트 | pytest + pytest-qt(offscreen) | 합성 세이브 기반(실계정 세이브 금지) |
 | 정적 검사 | ruff, pyright(스튜디오 코드만 strict) | upstream도 pyright strict라 방향 일치. upstream 코드는 검사 제외 |
-| 데이터 저장 | `%APPDATA%\BCSFEStudio\{config,backups,gamedata,logs}` | 관리자 권한 불필요, 사용자 이름 한글 OK(유니코드 경로). 원본 기본값(`Documents\bcsfe`)과 분리하되 가져오기 옵션 제공 |
+| 데이터 저장 | `%APPDATA%\sfeStudio\{config,backups,gamedata,logs}` | 관리자 권한 불필요, 사용자 이름 한글 OK(유니코드 경로). 원본 기본값(`Documents\bcsfe`)과 분리하되 가져오기 옵션 제공 |
 | 설정 | GUI 설정은 JSON, core 설정(`ConfigKey`)은 core의 `config.yaml`을 동일 폴더로 지정해 재사용 | core가 읽는 값(`UNLOCK_CAT_ON_EDIT` 등)을 그대로 존중 |
 | 네트워크 | core의 `RequestHandler`/`GameDataGetter`를 TaskRunner 워커 안에서 호출 | 재작성 최소화. 타임아웃은 `MAX_REQUEST_TIMEOUT` 사용 |
 
 ## 6. GUI 설계
 
 - **레이아웃**: 상단 바(앱명 · 열기 · 저장 · 다른 이름으로 · 백업 · 지역/버전 배지 · 수정됨 표시) / 좌측 사이드바(대시보드, 재화, 캐릭터, 스테이지, 보물, 아이템, 기타, 세이브 관리, 설정) / 중앙 `QStackedWidget`(페이지 지연 생성) / 하단 상태바(작업 상태, 경고·오류, 버전).
-- **원본 메뉴 → 사이드바 매핑**은 FEATURE_MATRIX의 섹션 제목이 기준이다. 원본의 `levels`는 스테이지/보물로 분리하고, `gamototo`·`gatya`·`fixes`·`other`는 "기타 게임 데이터"에 하위 탭으로 모은다. `account`는 §7 결정 전까지 숨김.
+- **원본 메뉴 → 사이드바 매핑**은 FEATURE_MATRIX의 섹션 제목이 기준이다. 원본의 `levels`는 스테이지/보물로 분리하고, `gamototo`·`gatya`·`fixes`·`other`는 "기타 게임 데이터"에 하위 탭으로 모은다. `account`(서버 연동)는 D1 결정에 따라 구현하되 기본 비활성·동의 후 노출.
 - **디자인 시스템**: `theme/tokens.py`에 색(다크/라이트), 간격(4pt 단위), 반경, 타이포 스케일을 정의하고 QSS를 토큰에서 생성. 컴포넌트(Card, PrimaryButton, SearchField, Badge, DiffRow)는 `widgets/`에서만 스타일링. 하드코딩 색 금지.
 - **DPI/폰트**: Qt6 기본 고DPI 스케일링 사용(`QT_ENABLE_HIGHDPI_SCALING` 기본), 폰트 폴백 `Malgun Gothic, Segoe UI, sans-serif`. 아이콘은 SVG(해상도 독립).
 - **캐릭터 화면**: `CatTableModel(QAbstractTableModel)` + `CatFilterProxy(QSortFilterProxyModel)` + 상세 패널. 이미지가 있다면 `IconProvider`가 LRU 캐시와 지연 로딩(보이는 행만 요청)을 담당. 다중 선택 → 일괄 Command.

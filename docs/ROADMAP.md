@@ -1,16 +1,16 @@
 # ROADMAP — 개발 단계 및 진행 상황
 
 > 기준 문서: **계획과 진행 상태**의 단일 기준. 기능별 상태는 `FEATURE_MATRIX.md`가 기준이므로 여기서는 반복하지 않는다.
-> 갱신일: 2026-12-19 · 현재: **Phase 0 완료, 사용자 승인 대기**
+> 갱신일: 2026-12-19 · 현재: **Phase 0 완료·main 머지(PR #1), Phase 1 착수 대기**
 
 ## 사용자 결정이 필요한 항목
 
 | ID | 결정 | 권장 | 영향 |
 |---|---|---|---|
-| D1 | 서버 연동 기능(`save_upload`, `unban_account`, `upload_items`, 계정 정보 편집)을 이식할지 | **보류**(기본 비활성). 필요하면 Phase 4 이후 별도 옵트인 | 계정 제재 위험·약관. FEATURE_MATRIX "보류" |
-| D2 | 캐릭터 이미지 출처 | 원본에 이미지 없음. 1순위: 이미지 없이 이름/ID 중심 UI + 사용자 로컬 폴더 지정 시 표시. 2순위: 합법 출처 확인 후 다운로드 | 요구 7.3의 이미지 항목, IP 위험 |
+| D1 | ✅ **결정(2026-12-19): 이식한다.** 서버 연동 기능(`save_upload`, `unban_account`, `upload_items`, 계정 정보 편집) | Phase 4에서 구현. 기본 비활성 + 첫 사용 시 위험 고지·명시적 동의, 토큰/문의코드 로그 마스킹, 자동 테스트는 모의 서버만 사용(실서버·실계정 금지) | 계정 제재·데이터 손상 가능성을 UI에 명시 |
+| D2 | 캐릭터 이미지 출처 (웹검색 결과: 재배포 가능한 공개 아이콘 저장소는 **찾지 못함**. 위키 이미지는 게임사 저작물이며 스크래핑은 약관 문제) | 이름/ID 중심 UI를 기본으로 하고, 이미지는 (a) 사용자가 본인 게임 파일에서 추출한 폴더를 지정하면 표시, (b) 출처·허용 조건 확인 후 런타임 다운로드 — Phase 3 스파이크에서 가능성 확인 | 요구 7.3의 이미지 항목, IP 위험 |
 | D3 | 기존 `README.md`/`CHANGELOG.md`를 `docs/upstream/`로 이동한 것(이미 반영) | 승인 요청 | 새 README/CHANGELOG 작성을 위해 `git mv`. upstream 병합 시 rename으로 추적됨 |
-| D4 | 데이터 폴더를 `%APPDATA%\BCSFEStudio`로 분리(원본 `Documents\bcsfe`와 별개) | 분리 + "기존 데이터 가져오기" | 사용자 혼란 최소화 |
+| D4 | ✅ **결정(2026-12-19): `%APPDATA%\sfeStudio`** (원본 `Documents\bcsfe`와 별개) | "기존 데이터 가져오기" 옵션 제공 | 사용자 혼란 최소화 |
 | D5 | 게임 데이터 호스트: 기본 `git.battlecatsmodding.org`, 대체 GitLab 미러 | 기본값을 GitLab 미러(이 세션에서 접근 확인)로 두고 원본도 선택 가능 | 가용성 |
 | D6 | Python 버전 | 3.12 | Windows CI 후 확정 |
 
@@ -19,7 +19,7 @@
 - [x] 기능 목록·이식 계획 → `FEATURE_MATRIX.md` (77행)
 - [x] 아키텍처 설계 → `ARCHITECTURE.md`
 - [x] 문서 체계 → `AGENTS.md`, `UPSTREAM.md`, `README.md`, `CHANGELOG.md`
-- [ ] **사용자 승인 대기**
+- [x] 사용자 승인 및 main 머지(PR #1), D1·D4 결정 반영
 
 ## Phase 1 — 기반 구축
 - `pyproject.toml` 정비(스튜디오 패키지, Python ≥3.10, PySide6, 개발 의존성), ruff/pyright/pytest 설정
