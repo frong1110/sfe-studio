@@ -35,6 +35,7 @@ from bcsfe_studio.service.features.gamoto import GamotoCatalog, load_gamoto_cata
 from bcsfe_studio.service.features.misc_data import (
     load_enemy_info,
     load_medal_names,
+    load_missions,
     load_rank_gifts,
 )
 
@@ -286,6 +287,8 @@ class MiscPage(Page):
         self.tabs.addTab(self.enemies, tr("misc.enemy.tab"))
         self.rank = RankRewardsWidget(ctx)
         self.tabs.addTab(self.rank, tr("misc.rank.tab"))
+        self.missions = MissionsWidget(ctx)
+        self.tabs.addTab(self.missions, tr("misc.mission.tab"))
         self.root.addWidget(self.tabs, 1)
 
     def refresh(self) -> None:
@@ -294,12 +297,14 @@ class MiscPage(Page):
         self.medals.refresh()
         self.enemies.refresh()
         self.rank.refresh()
+        self.missions.refresh()
 
     def activated(self) -> None:
         self.gamoto.activated()
         self.medals.activated()
         self.enemies.activated()
         self.rank.activated()
+        self.missions.activated()
 
 
 
@@ -355,6 +360,22 @@ class MiscDataWidget(QWidget):
             ("filibuster", self.svc.allow_filibuster_reclear, None),
             ("equip_menu", self.svc.unlock_equip_menu, None),
             ("restart_pack", self.svc.give_restart_pack, None)]))
+        self.gp_id = _spin()
+        self.gp_days = _spin(3650)
+        self.gp_days.setValue(30)
+        self.gp_info = QLabel()
+        self.btn_gp = QPushButton(tr("misc.gp.grant"))
+        self.btn_gp_off = QPushButton(tr("misc.gp.remove"))
+        gp_warn = QLabel(tr("misc.gp.warn"))
+        gp_warn.setObjectName("muted")
+        gp_warn.setWordWrap(True)
+        lay.addWidget(GamotoWidget._group(tr("misc.gp"), [
+            QLabel(tr("misc.gp.id")), self.gp_id, QLabel(tr("misc.gp.days")), self.gp_days,
+            self.btn_gp, self.btn_gp_off, self.gp_info]))
+        lay.addWidget(gp_warn)
+        self.btn_gp.clicked.connect(lambda: self._gp_grant())
+        self.btn_gp_off.clicked.connect(lambda: self._click(
+            "gp_remove", self.svc.remove_gold_pass, "misc.gp.confirm_remove"))
         lay.addWidget(self._buttons(tr("misc.fixes"), [
             ("fix_gamatoto", self.svc.fix_gamatoto, None),
             ("fix_time", self.svc.fix_time, None),
@@ -378,6 +399,12 @@ class MiscDataWidget(QWidget):
             self.btns[key] = b
             row_w.append(b)
         return GamotoWidget._group(title, row_w)
+
+    def _gp_grant(self) -> None:
+        if not confirm(self, tr("misc.gp.confirm_grant")):
+            return
+        oid = self.gp_id.value() or None          # 0 -> random id (upstream)
+        self._do(tr("misc.gp.grant"), lambda: self.svc.grant_gold_pass(oid, self.gp_days.value()))
 
     def _click(self, key: str, fn: Callable[[], int], confirm_key: str | None) -> None:
         if confirm_key and not confirm(self, tr(confirm_key)):
@@ -406,6 +433,8 @@ class MiscDataWidget(QWidget):
         self.h.setValue(h)
         self.m.setValue(m)
         self.s.setValue(s)
+        gid = self.svc.gold_pass_id()
+        self.gp_info.setText(tr("misc.gp.none") if gid == -1 else tr("misc.gp.active", id=gid))
         cur, mx = self.svc.slots()
         self.slots.setRange(0, mx)
         self.slots.setValue(cur)
@@ -684,3 +713,34 @@ class RankRewardsWidget(_CheckList):
         self.hint.setText(tr("misc.rank.hint", rank=self.svc.user_rank()) if has else "")
         self.hint.setVisible(has)
         self.btn_fix.setEnabled(bool(self.data))
+
+
+class MissionsWidget(_CheckList):
+    task_key = "misc.missions"
+
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__(ctx, tr("misc.mission.reward"), tr("misc.mission.claimed"))
+        self.btn_c = QPushButton(tr("misc.mission.reset"))
+        self.extra.insertWidget(2, self.btn_c)
+        for btn, mode in ((self.btn_a, "reward"), (self.btn_b, "claimed"), (self.btn_c, "reset")):
+            btn.clicked.connect(lambda _=False, m=mode, b=btn: self.run(
+                b.text(), lambda: self.svc.set_missions(self.checked(), m, self._progress())))
+
+    def _progress(self) -> dict[int, int]:
+        return {i: n for i, _t, n in (self.data or [])}
+
+    def load(self, save: Any) -> Any:
+        return load_missions(save)
+
+    def entries(self) -> list[tuple[int, str]]:
+        states = self.svc.mission_states()
+        label = {0: "", 2: "🎁 ", 4: "✔ "}
+        return [(i, f"{label.get(states.get(i, 0), '')}{i}  {t}")
+                for i, t, _n in (self.data or []) if i in states]
+
+    def refresh(self) -> None:
+        super().refresh()
+        has = self.ctx.session.has_save
+        self.hint.setText(tr("misc.mission.hint") if has and not self.data
+                          else (tr("misc.mission.legend") if has else ""))
+        self.hint.setVisible(bool(self.hint.text()))

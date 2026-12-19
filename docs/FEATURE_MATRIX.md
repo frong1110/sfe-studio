@@ -94,9 +94,9 @@
 | `playtime` | `core/game/catbase/playtime.py` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `enemy_guide` | `cli/edits/enemy_editor.py:169` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `user_rank_rewards` | `core/game/catbase/user_rank_rewards.py:267` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (수령 표시만 변경, 아이템 미지급: 원본과 동일) |
-| `gold_pass` | `core/game/catbase/nyanko_club.py:230` | 설계 완료 | `misc` | - | - |
+| `gold_pass` | `core/game/catbase/nyanko_club.py:230` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (유료 혜택 부여: 경고·확인창 표시, 계정 제한 위험) |
 | `medals` | `core/game/catbase/medals.py:91` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (메달 이름은 게임 데이터 필요) |
-| `missions` | `core/game/catbase/mission.py:202` | 설계 완료 | `misc` | - | - |
+| `missions` | `core/game/catbase/mission.py:202` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `밴 메시지 제거 (REMOVE_BAN_MESSAGE_ON_LOAD)` | `cli/feature_handler.py:296` | 테스트 완료 | `gui/pages/pages.py`(설정), `service/features/flags.py` | `tests/unit/test_flags.py`, `tests/gui/test_pages.py` | 열 때 자동 적용(설정으로 끌 수 있음, 기본 켜짐). 수정 내역에 기록되고 실행 취소 가능 |
 | `unlock_equip_menu` | `cli/edits/basic_items.py:399` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `fix_gamatoto_crash / fix_ototo_crash / fix_time_errors / fix_officer_pass_crash` | `cli/edits/fixes.py:9-22, core/game/catbase/officer_pass.py:75` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (오토토·오피서는 확인창) |

@@ -21,3 +21,17 @@ def core(studio_home):
     from bcsfe import core as c
 
     return c
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch, request):
+    """Tests must never reach the network (a worker thread can outlive its test's monkeypatches).
+    Opt-in integration tests (SFE_INTEGRATION=1) are exempt."""
+    if os.environ.get("SFE_INTEGRATION") == "1":
+        return
+    import requests
+
+    def refuse(self, method, url, *a, **k):
+        raise requests.ConnectionError(f"network blocked in tests: {method} {url}")
+
+    monkeypatch.setattr(requests.Session, "request", refuse)

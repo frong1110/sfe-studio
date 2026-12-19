@@ -116,3 +116,39 @@ def test_rank_rewards(svc, opened, monkeypatch):
     assert svc.rank_claimed() == [True, True, True]
     with pytest.raises(StudioError):
         svc.set_rank_claimed([9], True)
+
+
+def test_missions_modes_and_undo(svc, opened):
+    m = opened.save.missions
+    m.clear_states, m.requirements = {1: 0, 2: 4}, {2: 9}
+    assert svc.set_missions([1], "reward", {1: 5}) == 2
+    assert m.clear_states[1] == 2 and m.requirements[1] == 5
+    svc.set_missions([2], "reset", {})
+    assert m.clear_states[2] == 0 and m.requirements[2] == 0
+    opened.tracker.undo()
+    assert m.clear_states[2] == 4 and m.requirements[2] == 9
+    opened.tracker.undo()
+    assert m.clear_states[1] == 0 and 1 not in m.requirements        # created key removed again
+    with pytest.raises(StudioError):
+        svc.set_missions([99], "reward", {})
+    with pytest.raises(StudioError):
+        svc.set_missions([1], "bogus", {})
+
+
+def test_gold_pass_grant_remove_undo(svc, opened):
+    gp = opened.save.officer_pass.gold_pass
+    assert svc.gold_pass_id() == gp.officer_id
+    before = gp.officer_id
+    assert svc.grant_gold_pass(1234, 30) >= 3
+    assert gp.officer_id == 1234 and gp.end_date_total > gp.start_date_now > 0
+    assert gp.total_renewal_times == 2
+    assert svc.remove_gold_pass() >= 3
+    assert gp.officer_id == -1 and gp.total_renewal_times == 0
+    opened.tracker.undo()
+    assert gp.officer_id == 1234
+    opened.tracker.undo()
+    assert gp.officer_id == before
+    with pytest.raises(StudioError):
+        svc.grant_gold_pass(0, 30)
+    with pytest.raises(StudioError):
+        svc.grant_gold_pass(5, 0)
