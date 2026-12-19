@@ -56,3 +56,27 @@ def test_enigma_widget_add_and_wipe(qtbot, win, save_file, monkeypatch):
     assert w.btn_wipe.isEnabled()
     w.btn_wipe.click()          # nothing active -> no crash, no change
     assert win.ctx.special.enigma_active() == []
+
+
+def test_itf_widget_range_apply(qtbot, win, save_file, monkeypatch):
+    page = _setup(qtbot, win, save_file, monkeypatch)
+    w = _go(qtbot, win, page, "itf")
+    assert w.table.rowCount() == 48
+    w.low.setValue(500)
+    w.high.setValue(500)
+    w.btn_chapter.click()
+    assert win.ctx.story.itf_scores(3)[7] == 500 and w.spins[7].value() == 500
+    w.spins[1].setValue(9)
+    w.spins[1].editingFinished.emit()
+    assert win.ctx.story.itf_scores(3)[1] == 9
+
+
+def test_scores_widget(qtbot, win, save_file, monkeypatch):
+    page = _setup(qtbot, win, save_file, monkeypatch)
+    w = _go(qtbot, win, page, "scores")
+    w.dojo.setValue(321)
+    w.btn_dojo.click()
+    assert win.ctx.scores.dojo_score() == 321 and win.session.modified
+    w.challenge.setValue(40)
+    w.btn_challenge.click()
+    assert win.ctx.scores.challenge_score() == 40

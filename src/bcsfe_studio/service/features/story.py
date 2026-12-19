@@ -28,6 +28,7 @@ treasures (a treasure edit therefore hits the stage shown in the row). Not verif
 from __future__ import annotations
 
 import logging
+import random
 from collections.abc import Sequence
 from typing import Any
 
@@ -85,6 +86,30 @@ def load_story_names(save: Any) -> dict[str, Any]:
     except Exception:
         log.exception("treasure text unavailable")
     return out
+
+
+def load_treasure_groups(save: Any, ctype: int) -> dict[str, Any]:
+    """Blocking. {"groups": [(name, [stage ids]), ...]}; empty when game data is missing."""
+    from bcsfe import core
+    from bcsfe.core.game.map.story import TreasureGroupData, TreasureGroupNames
+    from bcsfe_studio.service.features.cats import ensure_game_data_repo
+
+    try:
+        ensure_game_data_repo()
+    except Exception:
+        log.exception("could not select a game data repo")
+    del core
+    try:
+        data = TreasureGroupData(save, ctype).treasure_group_data
+        names = TreasureGroupNames(save, ctype).treasure_group_names
+    except Exception:
+        log.exception("treasure groups unavailable")
+        return {"groups": []}
+    if not data:
+        return {"groups": []}
+    names = names or []
+    return {"groups": [(names[i] if i < len(names) else "", list(g))
+                       for i, g in enumerate(data)]}
 
 
 class StoryService:
@@ -194,6 +219,46 @@ class StoryService:
             for s in (range(STAGES) if stages is None else stages):
                 plan.set(f"story.{i}.{s}.treasure", *_attr(ch.stages[s], "treasure"), level)
         return self._run("treasure", plan, len(idxs))
+
+    # --- ItF timed scores (upstream edit_itf_timed_scores; real chapters 3..5 = ItF 1-3) -----
+    ITF = (3, 4, 5)
+
+    def itf_scores(self, idx: int) -> list[int]:
+        return [s.itf_timed_score for s in self.chapter(idx).stages[:STAGES]]
+
+    @staticmethod
+    def max_itf_score() -> int:
+        from bcsfe import core
+        from bcsfe.cli.dialog_creator import MaxValue
+
+        return MaxValue.i32(core.core_data.max_value_manager.itf_timed_score).max
+
+    def set_itf_scores(self, idxs: Sequence[int], stages: Sequence[int] | None,
+                       low: int, high: int | None = None,
+                       rng: random.Random | None = None) -> int:
+        """Score = `low`, or (like upstream) a random value in [low, high] per stage."""
+        hi = low if high is None else high
+        mx = self.max_itf_score()
+        for v in (low, hi):
+            if v < 0 or v > mx:
+                raise StudioError("error.value.range", str(v), min=0, max=mx)
+        if hi < low:
+            low, hi = hi, low
+        r = rng or random
+        plan = _Plan()
+        for i in idxs:
+            if i not in self.ITF:
+                raise StudioError("error.value.range", str(i), min=3, max=5)
+            ch = self.chapter(i)
+            for s in (range(STAGES) if stages is None else stages):
+                plan.set(f"story.{i}.{s}.itf", *_attr(ch.stages[s], "itf_timed_score"),
+                         r.randint(low, hi))
+        return self._run("itf", plan, len(idxs))
+
+    # --- treasure groups (treasureData*.csv rows 11..21; names Treasure3_*.csv) --------------
+    def set_treasure_group(self, idx: int, stage_ids: Sequence[int], level: int) -> int:
+        valid = [s for s in stage_ids if 0 <= s < STAGES]
+        return self.set_treasure([idx], valid, level)
 
     # --- tutorial -------------------------------------------------------------------------
     def clear_tutorial(self) -> int:
