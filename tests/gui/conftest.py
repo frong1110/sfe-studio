@@ -6,12 +6,18 @@ pytest.importorskip("pytestqt")
 
 @pytest.fixture
 def win(qtbot, core, tmp_path, monkeypatch):
+    # A modal QMessageBox would block the whole run forever (this hung the first Windows CI run):
+    # record it and return instead, so the test fails/passes on its assertions.
+    from PySide6.QtWidgets import QMessageBox
+
     from bcsfe_studio import i18n
     from bcsfe_studio.gui.dialogs import UnsavedChoice
     from bcsfe_studio.gui.main_window import MainWindow
     from bcsfe_studio.service.backup_service import BackupService
     from bcsfe_studio.service.session import SessionContext
     from bcsfe_studio.settings import Settings
+    shown_boxes: list[str] = []
+    monkeypatch.setattr(QMessageBox, "exec", lambda self: shown_boxes.append(self.text()) or 0)
 
     # qtbot closes widgets at teardown; never let a modal dialog block the test run
     monkeypatch.setattr("bcsfe_studio.gui.main_window.ask_unsaved",

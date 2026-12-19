@@ -124,3 +124,30 @@ def test_backup_failure_blocks_save(opened, monkeypatch):
         opened.save_to_disk()
     assert e.value.message_key == "error.backup.failed"  # no backup -> no overwrite
     assert opened.path.read_bytes() == on_disk
+
+
+def test_verification_survives_os_that_cannot_timestamp_epoch_dates(core, save_bytes, monkeypatch):
+    """Windows raises OSError [Errno 22] from naive `datetime.timestamp()` at/before the epoch
+    (empty synthetic saves have that date). Simulate it on any OS."""
+    import datetime
+
+    from bcsfe_studio.service.save_service import SaveService, parse_bytes, save_to_dict
+
+    class WindowsDate(datetime.datetime):
+        def timestamp(self):  # noqa: D102
+            raise OSError(22, "Invalid argument")
+
+    save = parse_bytes(save_bytes())
+    d = save.date
+    save.date = WindowsDate(d.year, d.month, d.day, d.hour, d.minute, d.second)
+    with pytest.raises(OSError):
+        save.to_dict()                                       # the upstream behaviour we work around
+    plain = save_to_dict(save)                               # no exception, and the date is restored
+    assert isinstance(save.date, WindowsDate) and plain["date"] == 0.0
+    import pathlib
+    import tempfile
+
+    from bcsfe_studio.service.backup_service import BackupService
+
+    svc = SaveService(BackupService(pathlib.Path(tempfile.mkdtemp())))
+    assert svc.serialize_verified(save)                      # verification no longer fails
