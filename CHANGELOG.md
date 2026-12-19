@@ -2,6 +2,8 @@
 
 BCSFE Studio의 변경 이력입니다. 원본 BCSFE의 이력은 [docs/upstream/CHANGELOG.md](docs/upstream/CHANGELOG.md)에 있습니다.
 
+- 성능 개선: 편집할 때마다 게임 데이터 폴더를 다시 훑던 문제 제거(화면 전환 속도 향상)
+
 - 세이브 손상 방지 검증 테스트 추가(변조·잘림·저장 중단 시뮬레이션)
 
 - 키보드 접근성 개선: 페이지 이동 단축키(Ctrl+1~0), 백업 단축키(Ctrl+B), 단축키 툴팁, 포커스 표시

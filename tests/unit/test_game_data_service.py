@@ -95,3 +95,27 @@ def test_old_cleanup_and_used_for(core):
 def test_available_sorted():
     av = gd.available(META)
     assert av[0].versions[:3] == ["1.0.0", "1.1.0", "2.0.0"] and av[0].latest == "9.9.9"
+
+
+def test_pack_sizes_are_cached_between_refreshes(tmp_path, monkeypatch):
+    """UI refreshes call downloaded() on every edit; the pack must not be re-walked each time."""
+    from bcsfe_studio.service import game_data as gd
+
+    pack = tmp_path / "kr" / "16.0.0"
+    (pack / "DataLocal").mkdir(parents=True)
+    (pack / "DataLocal" / "a.csv").write_bytes(b"x" * 100)
+    (pack / "downloaded").write_bytes(b"")
+    monkeypatch.setattr(gd, "root", lambda: tmp_path)
+    gd._SIZE_CACHE.clear()
+    assert [p.size for p in gd.downloaded()] == [100]
+    walks = []
+    real = gd._size
+    monkeypatch.setattr(gd, "_size", lambda p: walks.append(p) or real(p))
+    assert [p.size for p in gd.downloaded()] == [100] and walks == []
+    assert [p.size for p in gd.downloaded(sizes=False)] == [0]
+    # a re-extracted pack (new marker mtime) is measured again
+    import os
+    st = (pack / "downloaded").stat()
+    os.utime(pack / "downloaded", ns=(st.st_atime_ns, st.st_mtime_ns + 10**9))
+    (pack / "DataLocal" / "b.csv").write_bytes(b"y" * 50)
+    assert [p.size for p in gd.downloaded()] == [150] and len(walks) == 1

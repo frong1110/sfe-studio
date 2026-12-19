@@ -130,6 +130,16 @@ def test_medals_and_slots(page, win, monkeypatch):
     assert win.ctx.misc.slots() == (3, 6)
 
 
+def _settle(win, seconds=0.5):
+    """Let late asynchronous list rebuilds finish so a test's check marks are not wiped."""
+    import time
+
+    from PySide6.QtWidgets import QApplication
+    end = time.time() + seconds
+    while time.time() < end or win.tasks.busy:
+        QApplication.processEvents()
+
+
 def _wait(w, cond):
     import time
 
@@ -145,6 +155,8 @@ def test_enemy_guide_tab(page, win):
     e = page.enemies
     e.refresh()
     _wait(e, lambda: e._for is not None and e.list.count() == 2)   # valid-only: ids 0 and 2
+    _settle(win)
+    assert e.list.count() == 2
     assert "고양이" in e.list.item(0).text()
     e.list.item(1).setCheckState(Qt.CheckState.Checked)
     e.btn_a.click()
