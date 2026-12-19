@@ -72,3 +72,7 @@ def test_all_loaders_with_16_0_0(kr16):
     sf.catamins, sf.catseyes = [0] * 3, [0] * 3
     nm = items.load_names(sf)
     assert len(nm["catamins"]) == 3 and not nm["catamins"][0].startswith("#")
+    sc = misc_data.load_scheme_items(sf)
+    assert sc and all(t and "%@" not in t for _i, t in sc)
+    bn = items.load_battle_names(sf)
+    assert len(bn) == 6 and not bn[0].startswith("#")

@@ -34,7 +34,7 @@
 | `catfruit` | `cli/edits/basic_items.py:274` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 구버전(<110400) 누적 최대값 규칙 반영 |
 | `catamins` | `cli/edits/basic_items.py:202` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | - |
 | `talent_orbs` | `core/game/catbase/talent_orbs.py:703` | 설계 완료 | `items` | - | core 내부에 대화형 코드 혼재 → 서비스에서 모델만 사용 |
-| `scheme_items` | `cli/edits/basic_items.py:342` | 설계 완료 | `items` | - | - |
+| `scheme_items` | `cli/edits/basic_items.py:342` | 테스트 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/gui/test_misc_page.py`, `tests/contract/test_game_data_integration.py` | 기타 게임 데이터 탭. KR 16.0.0 실데이터로 35개 항목 로드 확인(SFE_INTEGRATION). 게임 내 지급 동작은 미확인 |
 | `labyrinth_medals` | `cli/edits/basic_items.py:370` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 합성 세이브만 테스트. 라비린스 메달은 i16 저장이라 32767로 제한. 무한 타이머의 게임 내 동작은 미확인 |
 | `reset_golden_cat_cpus` | `cli/edits/basic_items.py:17` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 합성 세이브만 테스트. 라비린스 메달은 i16 저장이라 32767로 제한. 무한 타이머의 게임 내 동작은 미확인 |
 

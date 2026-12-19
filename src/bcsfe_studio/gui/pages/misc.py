@@ -37,6 +37,7 @@ from bcsfe_studio.service.features.misc_data import (
     load_medal_names,
     load_missions,
     load_rank_gifts,
+    load_scheme_items,
 )
 
 I32 = 2**31 - 1
@@ -289,9 +290,12 @@ class MiscPage(Page):
         self.tabs.addTab(self.rank, tr("misc.rank.tab"))
         self.missions = MissionsWidget(ctx)
         self.tabs.addTab(self.missions, tr("misc.mission.tab"))
+        self.scheme = SchemeItemsWidget(ctx)
+        self.tabs.addTab(self.scheme, tr("misc.scheme.tab"))
         self.root.addWidget(self.tabs, 1)
 
     def refresh(self) -> None:
+        self.scheme.refresh()
         self.gamoto.refresh()
         self.data.refresh()
         self.medals.refresh()
@@ -305,6 +309,7 @@ class MiscPage(Page):
         self.enemies.activated()
         self.rank.activated()
         self.missions.activated()
+        self.scheme.activated()
 
 
 
@@ -744,3 +749,28 @@ class MissionsWidget(_CheckList):
         self.hint.setText(tr("misc.mission.hint") if has and not self.data
                           else (tr("misc.mission.legend") if has else ""))
         self.hint.setVisible(bool(self.hint.text()))
+
+
+class SchemeItemsWidget(_CheckList):
+    task_key = "misc.scheme"
+
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__(ctx, tr("misc.scheme.grant"), tr("misc.scheme.remove"))
+        self.btn_a.clicked.connect(lambda: self.run(
+            tr("misc.scheme.grant"), lambda: self.svc.set_scheme(self.checked(), True)))
+        self.btn_b.clicked.connect(lambda: self.run(
+            tr("misc.scheme.remove"), lambda: self.svc.set_scheme(self.checked(), False)))
+
+    def load(self, save: Any) -> Any:
+        return load_scheme_items(save)
+
+    def entries(self) -> list[tuple[int, str]]:
+        state = self.svc.scheme_state()
+        mark = {"pending": "🎁 ", "received": "✔ "}
+        return [(i, f"{mark.get(state.get(i, ''), '')}{i}  {t}") for i, t in (self.data or [])]
+
+    def refresh(self) -> None:
+        super().refresh()
+        has = self.ctx.session.has_save
+        self.hint.setText(tr("misc.scheme.hint") if has else "")
+        self.hint.setVisible(has)

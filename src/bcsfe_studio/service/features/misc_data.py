@@ -190,6 +190,32 @@ class MiscService:
                 plan.set(f"misc.rank.{idx}", *_attr(rewards[idx], "claimed"), False)
         return self._run("rank_fix", plan)
 
+    # --- scheme items (upstream SchemeItems.add/remove_scheme_items) ------------------------------
+    def scheme_state(self) -> dict[int, str]:
+        """scheme id -> 'pending' (to obtain) / 'received'."""
+        si = self.save.scheme_items
+        out = {int(i): "received" for i in si.received}
+        out.update({int(i): "pending" for i in si.to_obtain})
+        return out
+
+    def set_scheme(self, ids: list[int], grant: bool) -> int:
+        """grant: add to `to_obtain` (removed from `received`); else remove from both lists."""
+        si = self.save.scheme_items
+        to_obtain, received = list(si.to_obtain), list(si.received)
+        for i in ids:
+            if grant:
+                if i not in to_obtain:
+                    to_obtain.append(i)
+                if i in received:
+                    received.remove(i)
+            else:
+                to_obtain = [x for x in to_obtain if x != i]
+                received = [x for x in received if x != i]
+        plan = _Plan()
+        plan.set("misc.scheme.to_obtain", *_attr(si, "to_obtain"), to_obtain)
+        plan.set("misc.scheme.received", *_attr(si, "received"), received)
+        return self._run("scheme_grant" if grant else "scheme_remove", plan, len(ids))
+
     # --- missions (upstream Missions.edit_missions) -----------------------------------------------
     MISSION_STATES = {"reward": 2, "claimed": 4, "reset": 0}
 
@@ -414,3 +440,48 @@ def load_missions(save: Any) -> list[tuple[int, str, int]]:
             text = text.replace("%@", str(c.conditions_value[2]))
         out.append((mid, text, c.progress_count))
     return out
+
+
+def load_scheme_items(save: Any) -> list[tuple[int, str]]:
+    """Blocking. (scheme id, description) from `DataLocal/schemeItemData.tsv` + localizable
+    `scheme_popup_<id>` (upstream `SchemeItems.edit`). Entries without a popup text are skipped
+    (upstream aborts the whole dialog in that case)."""
+    import logging
+    import re
+
+    from bcsfe import core
+    from bcsfe.core.game.catbase.scheme_items import SchemeDataItem
+    from bcsfe_studio.service.features.cats import ensure_game_data_repo
+
+    log = logging.getLogger(__name__)
+    try:
+        ensure_game_data_repo()
+        item_names = core.core_data.get_gatya_item_names(save)
+        loc = save.get_localizable()
+        raw = core.core_data.get_game_data_getter(save).download("DataLocal", "schemeItemData.tsv")
+        if raw is None:
+            return []
+        csv = core.CSV(raw, "\t")
+        out: list[tuple[int, str]] = []
+        for line in csv.lines[1:]:
+            vals = [c.to_int() for c in line[:11]]
+            if len(vals) < 5:
+                continue
+            it = SchemeDataItem(*vals)
+            name = it.get_name(loc)
+            if name is None:
+                continue
+            if it.is_cat():
+                cats = core.Cat.get_names(it.item_id, save)
+                text = name.replace("%@", cats[0]) if cats else name
+            else:
+                iname = item_names.get_name(it.item_id) or f"#{it.item_id}"
+                a = name.find("%@")             # upstream: text between the two %@ is dropped
+                b = name.find("%@", a + 1) if a >= 0 else -1
+                text = (name[:a] + f"{it.number} {iname}" + name[b + 2:]) if b >= 0 else name
+            text = re.sub(r"<[^>]*>", " ", text.replace("<br>", " "))
+            out.append((it.id, " ".join(text.split())))
+        return out
+    except Exception:
+        log.exception("scheme items unavailable")
+        return []
