@@ -29,14 +29,14 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `battle_items / battle_items_endless` | `cli/edits/basic_items.py:194,198` | 설계 완료 | `items` | - | - |
+| `battle_items / battle_items_endless` | `cli/edits/basic_items.py:194,198` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 합성 세이브만 테스트. 라비린스 메달은 i16 저장이라 32767로 제한. 무한 타이머의 게임 내 동작은 미확인 |
 | `catseyes` | `cli/edits/basic_items.py:224` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | - |
 | `catfruit` | `cli/edits/basic_items.py:274` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 구버전(<110400) 누적 최대값 규칙 반영 |
 | `catamins` | `cli/edits/basic_items.py:202` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | - |
 | `talent_orbs` | `core/game/catbase/talent_orbs.py:703` | 설계 완료 | `items` | - | core 내부에 대화형 코드 혼재 → 서비스에서 모델만 사용 |
 | `scheme_items` | `cli/edits/basic_items.py:342` | 설계 완료 | `items` | - | - |
-| `labyrinth_medals` | `cli/edits/basic_items.py:370` | 설계 완료 | `items` | - | - |
-| `reset_golden_cat_cpus` | `cli/edits/basic_items.py:17` | 설계 완료 | `items` | - | - |
+| `labyrinth_medals` | `cli/edits/basic_items.py:370` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 합성 세이브만 테스트. 라비린스 메달은 i16 저장이라 32767로 제한. 무한 타이머의 게임 내 동작은 미확인 |
+| `reset_golden_cat_cpus` | `cli/edits/basic_items.py:17` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 합성 세이브만 테스트. 라비린스 메달은 i16 저장이라 32767로 제한. 무한 타이머의 게임 내 동작은 미확인 |
 
 ## 캐릭터 관리 (`gui/pages/cats.py`) — Phase 3
 
