@@ -2,6 +2,8 @@
 
 BCSFE Studio의 변경 이력입니다. 원본 BCSFE의 이력은 [docs/upstream/CHANGELOG.md](docs/upstream/CHANGELOG.md)에 있습니다.
 
+- 릴리스 자동화 워크플로, 사용자 가이드, Windows 테스트 체크리스트 추가; README 개정; CI 워크플로가 저장소에 올라가지 않던 .gitignore 문제 수정
+
 - 앱 아이콘·EXE 버전 정보 추가, 설정에 정보·라이선스(GPL) 화면 추가
 
 - 화면 배율·작은 화면 대응: 창이 화면보다 커지지 않음, 좁은 창에서 상단바 아이콘 전용, 페이지 스크롤, 설정 화면 줄바꿈
