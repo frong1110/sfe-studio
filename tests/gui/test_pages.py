@@ -149,3 +149,24 @@ def test_ban_message_kept_when_setting_off(qtbot, win, core, tmp_path):
         assert win.session.save.show_ban_message is True and not win.session.modified
     finally:
         win.settings.set("remove_ban_message_on_open", True)  # settings file is shared in-session
+
+
+def test_json_export_import_buttons(qtbot, win, save_file, tmp_path, monkeypatch):
+    open_and_wait(qtbot, win, save_file)
+    page = win.pages["save_manager"]
+    out = tmp_path / "x.json"
+    mod = "bcsfe_studio.gui.pages.save_manager.QFileDialog"
+    monkeypatch.setattr(f"{mod}.getSaveFileName", lambda *a, **k: (str(out), ""))
+    page.btn_export.click()
+    assert out.exists() and page.cred.isChecked() is False
+    dst = tmp_path / "CONVERTED"
+    monkeypatch.setattr(f"{mod}.getOpenFileName", lambda *a, **k: (str(out), ""))
+    monkeypatch.setattr(f"{mod}.getSaveFileName", lambda *a, **k: (str(dst), ""))
+    page.btn_import.click()
+    assert dst.exists() and win.session.path == save_file    # open save untouched
+    monkeypatch.setattr("bcsfe_studio.gui.pages.save_manager.confirm", lambda *a: False)
+    page.cred.setChecked(True)
+    out.unlink()
+    monkeypatch.setattr(f"{mod}.getSaveFileName", lambda *a, **k: (str(out), ""))
+    page.btn_export.click()
+    assert not out.exists()                                    # credentials not confirmed

@@ -7,6 +7,7 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QFileDialog,
     QHBoxLayout,
     QHeaderView,
@@ -23,6 +24,7 @@ from bcsfe_studio.gui.pages.base import Page
 from bcsfe_studio.gui.widgets.card import Card
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.errors import StudioError
+from bcsfe_studio.service.json_io import export_json, import_json
 
 
 def human_size(n: int) -> str:
@@ -67,12 +69,31 @@ class SaveManagerPage(Page):
         card.body.addLayout(bar)
         self.root.addWidget(card, 1)
 
+        jcard = Card(tr("json.title"))
+        warn = QLabel(tr("json.hint"))
+        warn.setObjectName("muted")
+        warn.setWordWrap(True)
+        jcard.body.addWidget(warn)
+        self.cred = QCheckBox(tr("json.include_credentials"))
+        jcard.body.addWidget(self.cred)
+        jbar = QHBoxLayout()
+        self.btn_export = QPushButton(tr("json.export"))
+        self.btn_import = QPushButton(tr("json.import"))
+        jbar.addWidget(self.btn_export)
+        jbar.addWidget(self.btn_import)
+        jbar.addStretch(1)
+        jcard.body.addLayout(jbar)
+        self.root.addWidget(jcard)
+        self.btn_export.clicked.connect(self._export_json)
+        self.btn_import.clicked.connect(self._import_json)
+
         self.btn_backup.clicked.connect(self._backup_now)
         self.btn_restore.clicked.connect(self._restore)
         self.btn_delete.clicked.connect(self._delete)
         self.btn_folder.clicked.connect(
             lambda: QDesktopServices.openUrl(QUrl.fromLocalFile(str(ctx.session.backups.root))))
         self.infos: list = []
+        self.last_import_warnings: list[str] = []
         self.refresh()
 
     def _selected(self):
@@ -119,6 +140,50 @@ class SaveManagerPage(Page):
         self.ctx.notify(tr("save.manager.restored", name=target.name))
         if s.path is not None and target == s.path:
             self.ctx.reload_open_save()
+        self.refresh()
+
+    def _start_dir(self) -> Path:
+        return Path(self.ctx.settings.get("last_dir") or Path.home())
+
+    def _export_json(self) -> None:
+        s = self.ctx.session
+        if not s.has_save:
+            self.ctx.notify(tr("items.no_save"))
+            return
+        creds = self.cred.isChecked()
+        if creds and not confirm(self, tr("json.credentials_confirm")):
+            return
+        start = str(self._start_dir() / "SAVE_DATA.json")
+        target_s, _ = QFileDialog.getSaveFileName(self, tr("json.export_title"), start,
+                                                  tr("json.filter"))
+        if not target_s:
+            return
+        try:
+            export_json(s.save, Path(target_s), creds)
+        except StudioError as e:
+            show_error(self, e)
+            return
+        self.ctx.notify(tr("json.exported", name=Path(target_s).name))
+
+    def _import_json(self) -> None:
+        src_s, _ = QFileDialog.getOpenFileName(self, tr("json.import_title"),
+                                               str(self._start_dir()), tr("json.filter"))
+        if not src_s:
+            return
+        dst_s, _ = QFileDialog.getSaveFileName(self, tr("json.import_target"),
+                                               str(self._start_dir() / "SAVE_DATA"))
+        if not dst_s:
+            return
+        s = self.ctx.session
+        try:
+            target, warnings = import_json(Path(src_s), s.backups, Path(dst_s))
+        except StudioError as e:
+            show_error(self, e)
+            return
+        self.ctx.notify(tr("json.imported", name=target.name))
+        self.last_import_warnings = warnings
+        if warnings:
+            show_error(self, StudioError("json.warning.version"))
         self.refresh()
 
     def _delete(self) -> None:
