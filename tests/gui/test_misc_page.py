@@ -18,6 +18,10 @@ def page(qtbot, win, save_file, monkeypatch):
         cannon_names={0: "기본", 1: "슬로우"}, cannon_max={(1, 0): 20, (1, 1): 5, (1, 2): 5,
                                                          (0, 0): 10})
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_gamoto_catalog", lambda s: cat)
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_enemy_info",
+                        lambda s: {"names": ["고양이", "", "멍멍이", "꿀꿀이"], "valid": [0, 2]})
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_rank_gifts",
+                        lambda s: [(0, 10, "냥코 캔 100"), (1, 20, "고양이 눈"), (2, 999, "먼 보상")])
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_medal_names",
                         lambda s: {0: ("첫 메달", "조건A"), 2: ("둘째", "조건B")})
     open_and_wait(qtbot, win, save_file)
@@ -107,3 +111,41 @@ def test_medals_and_slots(page, win, monkeypatch):
     page.data.slots.setValue(3)
     page.data.btn_slots.click()
     assert win.ctx.misc.slots() == (3, 6)
+
+
+def _wait(w, cond):
+    import time
+
+    from PySide6.QtWidgets import QApplication
+    t = time.time() + 5
+    while not cond() and time.time() < t:
+        QApplication.processEvents()
+    assert cond()
+
+
+def test_enemy_guide_tab(page, win):
+    win.session.save.enemy_guide = [0, 0, 0, 0]
+    e = page.enemies
+    e.refresh()
+    _wait(e, lambda: e.list.count() == 2)           # valid-only filter: ids 0 and 2
+    assert "고양이" in e.list.item(0).text()
+    e.list.item(1).setCheckState(Qt.CheckState.Checked)
+    e.btn_a.click()
+    assert win.ctx.misc.enemy_guide() == [0, 0, 1, 0]
+    e.valid_only.setChecked(False)
+    assert e.list.count() == 4 and e.list.item(1).text().endswith("#1")
+
+
+def test_rank_rewards_tab(page, win, monkeypatch):
+    from bcsfe.core.game.catbase.user_rank_rewards import Reward
+
+    monkeypatch.setattr(win.session.save, "calculate_user_rank", lambda: 25)
+    win.session.save.user_rank_rewards.rewards = [Reward(False), Reward(True), Reward(True)]
+    r = page.rank
+    r.refresh()
+    _wait(r, lambda: r.list.count() == 2)           # rank 999 reward not reachable
+    r.list.item(0).setCheckState(Qt.CheckState.Checked)
+    r.btn_a.click()
+    assert win.ctx.misc.rank_claimed()[0] is True
+    r.btn_fix.click()                                # reward 2 (rank 999 > 25) unclaimed
+    assert win.ctx.misc.rank_claimed() == [True, True, False]

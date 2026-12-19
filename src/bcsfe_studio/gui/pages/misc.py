@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QFormLayout,
     QGroupBox,
@@ -30,7 +32,11 @@ from bcsfe_studio.gui.pages.base import Page
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.errors import StudioError
 from bcsfe_studio.service.features.gamoto import GamotoCatalog, load_gamoto_catalog
-from bcsfe_studio.service.features.misc_data import load_medal_names
+from bcsfe_studio.service.features.misc_data import (
+    load_enemy_info,
+    load_medal_names,
+    load_rank_gifts,
+)
 
 I32 = 2**31 - 1
 
@@ -276,16 +282,24 @@ class MiscPage(Page):
         self.tabs.addTab(area2, tr("misc.tab"))
         self.medals = MedalsWidget(ctx)
         self.tabs.addTab(self.medals, tr("misc.medals.tab"))
+        self.enemies = EnemyGuideWidget(ctx)
+        self.tabs.addTab(self.enemies, tr("misc.enemy.tab"))
+        self.rank = RankRewardsWidget(ctx)
+        self.tabs.addTab(self.rank, tr("misc.rank.tab"))
         self.root.addWidget(self.tabs, 1)
 
     def refresh(self) -> None:
         self.gamoto.refresh()
         self.data.refresh()
         self.medals.refresh()
+        self.enemies.refresh()
+        self.rank.refresh()
 
     def activated(self) -> None:
         self.gamoto.activated()
         self.medals.activated()
+        self.enemies.activated()
+        self.rank.activated()
 
 
 
@@ -496,3 +510,177 @@ class MedalsWidget(QWidget):
             it.setCheckState(Qt.CheckState.Checked if i in checked else Qt.CheckState.Unchecked)
             self.list.addItem(it)
         self._filter()
+
+
+class _CheckList(QWidget):
+    """Searchable checkable list with two action buttons; subclasses fill it."""
+
+    task_key = ""
+
+    def __init__(self, ctx: AppContext, btn_a: str, btn_b: str) -> None:
+        super().__init__()
+        self.ctx = ctx
+        self.svc = ctx.misc
+        self.data: Any = None
+        self._for: object | None = None
+        self._loading = False
+        lay = QVBoxLayout(self)
+        self.hint = QLabel()
+        self.hint.setObjectName("muted")
+        self.hint.setWordWrap(True)
+        lay.addWidget(self.hint)
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(tr("misc.search"))
+        self.search.textChanged.connect(lambda _: self._filter())
+        lay.addWidget(self.search)
+        self.list = QListWidget()
+        lay.addWidget(self.list, 1)
+        self.extra = QHBoxLayout()
+        self.btn_a, self.btn_b = QPushButton(btn_a), QPushButton(btn_b)
+        self.extra.addWidget(self.btn_a)
+        self.extra.addWidget(self.btn_b)
+        self.extra.addStretch(1)
+        lay.addLayout(self.extra)
+
+    def load(self, save: Any) -> Any:           # blocking, overridden
+        raise NotImplementedError
+
+    def entries(self) -> list[tuple[int, str]]:    # (id, text), overridden
+        return []
+
+    def checked(self) -> list[int]:
+        return [self.list.item(i).data(Qt.ItemDataRole.UserRole)
+                for i in range(self.list.count())
+                if self.list.item(i).checkState() == Qt.CheckState.Checked]
+
+    def run(self, label: str, fn: Callable[[], int]) -> None:
+        try:
+            n = fn()
+        except StudioError as e:
+            show_error(self, e)
+            return
+        self.ctx.notify(tr("story.done", action=label, n=n) if n
+                        else tr("story.nochange", action=label))
+        self.refresh()
+
+    def _filter(self) -> None:
+        q = self.search.text().strip().lower()
+        for i in range(self.list.count()):
+            it = self.list.item(i)
+            it.setHidden(bool(q) and q not in it.text().lower())
+
+    def activated(self) -> None:
+        s = self.ctx.session
+        if not s.has_save or self._loading or self._for is s.opened:
+            return
+        opened, save = s.opened, s.save
+        self._loading = True
+
+        def finish(res: Any) -> None:
+            if not isValid(self):
+                return
+            self._loading = False
+            if self.ctx.session.opened is not opened:
+                return
+            self._for, self.data = opened, res
+            self.refresh()
+
+        if not self.ctx.tasks.run(self.task_key, lambda: self.load(save), finish,
+                                  lambda _e: finish(None)):
+            self._loading = False
+            QTimer.singleShot(300, self.activated)
+
+    def refresh(self) -> None:
+        has = self.ctx.session.has_save
+        self.setEnabled(has)
+        keep = set(self.checked())
+        self.list.clear()
+        if has:
+            for i, text in self.entries():
+                it = QListWidgetItem(text)
+                it.setData(Qt.ItemDataRole.UserRole, i)
+                it.setFlags(it.flags() | Qt.ItemFlag.ItemIsUserCheckable)
+                it.setCheckState(Qt.CheckState.Checked if i in keep
+                                 else Qt.CheckState.Unchecked)
+                self.list.addItem(it)
+        self._filter()
+
+
+class EnemyGuideWidget(_CheckList):
+    task_key = "misc.enemies"
+
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__(ctx, tr("misc.enemy.unlock"), tr("misc.enemy.remove"))
+        self.valid_only = QCheckBox(tr("misc.enemy.valid_only"))
+        self.valid_only.setChecked(True)
+        self.valid_only.toggled.connect(lambda _: self.refresh())
+        self.btn_all = QPushButton(tr("misc.enemy.unlock_all"))
+        self.extra.insertWidget(2, self.valid_only)
+        self.extra.insertWidget(3, self.btn_all)
+        self.btn_a.clicked.connect(lambda: self.run(
+            tr("misc.enemy.unlock"), lambda: self.svc.set_enemy_guide(self.checked(), True)))
+        self.btn_b.clicked.connect(lambda: self.run(
+            tr("misc.enemy.remove"), lambda: self.svc.set_enemy_guide(self.checked(), False)))
+        self.btn_all.clicked.connect(lambda: self.run(
+            tr("misc.enemy.unlock_all"),
+            lambda: self.svc.set_enemy_guide([i for i, _ in self.entries()], True)))
+
+    def load(self, save: Any) -> Any:
+        return load_enemy_info(save)
+
+    def entries(self) -> list[tuple[int, str]]:
+        guide = self.svc.enemy_guide()
+        info = self.data or {}
+        names, valid = info.get("names"), info.get("valid")
+        ids = range(len(guide))
+        if self.valid_only.isChecked() and valid:
+            ids = [i for i in valid if i < len(guide)]
+        out = []
+        for i in ids:
+            nm = names[i] if names and i < len(names) and names[i] else f"#{i}"
+            out.append((i, f"{'✔ ' if guide[i] else ''}{i}  {nm}"))
+        return out
+
+    def refresh(self) -> None:
+        super().refresh()
+        info = self.data or {}
+        self.hint.setText("" if info.get("names") else tr("misc.enemy.no_names"))
+        self.hint.setVisible(bool(self.hint.text()) and self.ctx.session.has_save)
+
+
+class RankRewardsWidget(_CheckList):
+    task_key = "misc.rank"
+
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__(ctx, tr("misc.rank.claim"), tr("misc.rank.unclaim"))
+        self.btn_fix = QPushButton(tr("misc.rank.fix"))
+        self.extra.insertWidget(2, self.btn_fix)
+        self.btn_a.clicked.connect(lambda: self.run(
+            tr("misc.rank.claim"), lambda: self.svc.set_rank_claimed(self.checked(), True)))
+        self.btn_b.clicked.connect(lambda: self.run(
+            tr("misc.rank.unclaim"), lambda: self.svc.set_rank_claimed(self.checked(), False)))
+        self.btn_fix.clicked.connect(lambda: self.run(
+            tr("misc.rank.fix"),
+            lambda: self.svc.fix_rank_claimed([(i, t) for i, t, _ in (self.data or [])])))
+
+    def load(self, save: Any) -> Any:
+        return load_rank_gifts(save)
+
+    def entries(self) -> list[tuple[int, str]]:
+        gifts = self.data or []
+        claimed = self.svc.rank_claimed()
+        rank = self.svc.user_rank()
+        out = []
+        for idx, thr, text in gifts:
+            if thr > rank or idx >= len(claimed):      # upstream lists only reachable ranks
+                continue
+            out.append((idx, f"{'✔ ' if claimed[idx] else ''}{tr('misc.rank.row', rank=thr)}"
+                             f"  {text}"))
+        return out
+
+    def refresh(self) -> None:
+        super().refresh()
+        has = self.ctx.session.has_save
+        self.hint.setText(tr("misc.rank.hint", rank=self.svc.user_rank()) if has else "")
+        self.hint.setVisible(has)
+        self.btn_fix.setEnabled(bool(self.data))
