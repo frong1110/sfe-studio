@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- BCSFE Studio app icon: original artwork (no game assets). Cat-ear silhouette + save disk. -->
+  <rect width="256" height="256" rx="56" fill="#4f8cff"/>
+  <path d="M52 70l38 28h76l38-28v88a76 66 0 0 1-152 0z" fill="#ffffff"/>
+  <circle cx="102" cy="136" r="9" fill="#1b2433"/>
+  <circle cx="154" cy="136" r="9" fill="#1b2433"/>
+  <path d="M112 166q16 12 32 0" fill="none" stroke="#1b2433" stroke-width="7" stroke-linecap="round"/>
+  <rect x="150" y="176" width="64" height="64" rx="10" fill="#1b2433" stroke="#4f8cff" stroke-width="8"/>
+  <path d="M162 176v22h40v-22M164 240v-24h36v24" fill="none" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/>
+</svg>

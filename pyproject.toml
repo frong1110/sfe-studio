@@ -42,7 +42,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 bcsfe = ["files/**/*", "py.typed"]
-bcsfe_studio = ["i18n/locales/*.properties"]
+bcsfe_studio = ["i18n/locales/*.properties", "assets/*"]
 
 [tool.pyright]
 typeCheckingMode = "strict"

@@ -50,3 +50,11 @@ def make_icon(name: str, color: str, size: int = 20) -> QIcon:
     pm = QPixmap.fromImage(img)
     pm.setDevicePixelRatio(scale)
     return QIcon(pm)
+
+
+def app_icon() -> QIcon:
+    """Application icon (original artwork shipped as package data)."""
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "assets" / "icon.svg"
+    return QIcon(str(path)) if path.is_file() else QIcon()

@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
 
 from bcsfe_studio import i18n
 from bcsfe_studio.gui.context import AppContext
+from bcsfe_studio.gui.pages.about_card import AboutCard
 from bcsfe_studio.gui.pages.base import Page
 from bcsfe_studio.gui.pages.cats import CatsPage
 from bcsfe_studio.gui.pages.currency import CurrencyPage
@@ -87,11 +88,12 @@ class SettingsPage(Page):
         hint.setObjectName("muted")
         card.body.addWidget(hint)
         self.game_data = GameDataCard(ctx)
+        self.about = AboutCard()
         body = QWidget()
         bl = QVBoxLayout(body)
         bl.setContentsMargins(0, 0, 0, 0)
         bl.setSpacing(self.root.spacing())
-        for c in (card, card2, self.core_card, self.game_data):
+        for c in (card, card2, self.core_card, self.game_data, self.about):
             bl.addWidget(c)
         bl.addStretch(1)
         scroll = QScrollArea()

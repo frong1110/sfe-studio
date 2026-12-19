@@ -40,4 +40,13 @@ def run() -> int:
         flow = (CurrencyService(session).get("xp") == 4242
                 and any(i.label == "pre-save" for i in session.backups.list()))
         print(f"selftest edit-save-reopen={'ok' if flow else 'FAIL'}")
-        return 0 if ok and flow else 1
+
+        # bundled legal/UI assets (the GPL text must ship with the EXE; the icon must load)
+        from bcsfe_studio import i18n
+        from bcsfe_studio.gui.pages.about_card import license_text
+
+        assets = "GNU GENERAL PUBLIC LICENSE" in license_text()
+        assets = assets and (Path(__file__).resolve().parent / "assets" / "icon.svg").is_file()
+        assets = assets and i18n.load("ko").get("nav.dashboard") == "대시보드"
+        print(f"selftest assets={'ok' if assets else 'FAIL'}")
+        return 0 if ok and flow and assets else 1
