@@ -43,7 +43,7 @@
 - [x] 테스트 75개 통과(Linux, 합성 세이브). PyInstaller onedir 빌드(Linux)·`--selftest`(열기→편집→저장→재열기, 한글 경로) 통과
 - [ ] Windows CI/실행 확인, 실제 세이브 검증(로컬 수동 체크리스트 필요)
 - **미포함(의도적, 다음 단계로 이월)**: `treasure_chests`·`event_tickets`·`rare_ticket_trade`(게임 데이터/서버 필요 → Phase 3·4), JSON 내보내기/가져오기·지역/버전 변환(Phase 4), 서버 업로드 확인(`upload_items_checker`, Phase 4 서버 연동)
-- 알려진 한계: 저장 후에는 undo 기록이 초기화됨. '개별 되돌리기'로 원래 값을 복원해도 이미 기록된 managed item 항목은 그대로 남음(원본 CLI도 변경마다 기록). 원본이 로드 시 자동 적용하던 `CLEAR_TUTORIAL_ON_LOAD`/`REMOVE_BAN_MESSAGE_ON_LOAD`는 사용자 모르게 세이브를 바꾸므로 GUI에서는 적용하지 않음(Phase 4에 명시적 기능으로)
+- 알려진 한계: 저장 후에는 undo 기록이 초기화됨. '개별 되돌리기'로 원래 값을 복원해도 이미 기록된 managed item 항목은 그대로 남음(원본 CLI도 변경마다 기록). `REMOVE_BAN_MESSAGE_ON_LOAD`는 사용자 요청(2026-12-19)으로 적용: 열 때 자동 제거(설정으로 해제 가능), 수정 내역·undo에 기록. `CLEAR_TUTORIAL_ON_LOAD`는 사용자 모르게 세이브를 바꾸므로 아직 미적용(Phase 4에 명시적 기능으로)
 
 ## Phase 3 — 캐릭터 관리
 - GameDataService(다운로드·캐시·이름), `CatTableModel` + 필터/정렬/검색, 상세 패널, 일괄 편집(해금·진화·4차·강화·본능·도감)

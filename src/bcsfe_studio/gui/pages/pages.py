@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel
+from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel
 
 from bcsfe_studio import i18n
 from bcsfe_studio.gui.context import AppContext
@@ -71,8 +71,20 @@ class SettingsPage(Page):
         row2.addStretch(1)
         card.body.addLayout(row2)
 
+        card2 = Card(tr("settings.editing"))
+        self.ban_check = QCheckBox(tr("settings.remove_ban_message"))
+        self.ban_check.setChecked(bool(ctx.settings.get("remove_ban_message_on_open")))
+        self.ban_check.toggled.connect(
+            lambda v: ctx.settings.set("remove_ban_message_on_open", bool(v)))
+        card2.body.addWidget(self.ban_check)
+        note = QLabel(tr("settings.remove_ban_message_note"))
+        note.setObjectName("muted")
+        note.setWordWrap(True)
+        card2.body.addWidget(note)
+
         hint = QLabel(tr("settings.restart_hint"))
         hint.setObjectName("muted")
         card.body.addWidget(hint)
         self.root.addWidget(card)
+        self.root.addWidget(card2)
         self.finish()

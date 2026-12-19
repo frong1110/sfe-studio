@@ -12,6 +12,12 @@ from bcsfe_studio.i18n import tr
 KEY_CURRENCIES = ("catfood", "xp", "normal_tickets", "rare_tickets", "np")
 
 
+def _fmt(v) -> str:
+    if isinstance(v, bool):
+        return tr("value.on") if v else tr("value.off")
+    return f"{v:,}" if isinstance(v, int) else str(v)
+
+
 def _clear(layout) -> None:
     while layout.count():
         item = layout.takeAt(0)
@@ -87,8 +93,8 @@ class DashboardPage(Page):
         if not changes:
             self._line(ch, tr("dashboard.no_changes"), muted=True)
         for fc in changes[:8]:
-            self._line(ch, tr("dashboard.change_line", name=tr(f"{fc.key}"), original=f"{fc.original:,}",
-                              current=f"{fc.current:,}"))
+            self._line(ch, tr("dashboard.change_line", name=tr(fc.key),
+                              original=_fmt(fc.original), current=_fmt(fc.current)))
         bk = Card(tr("dashboard.backups"))
         backups = s.backups.list()[:4]
         if not backups:

@@ -122,3 +122,30 @@ def test_every_error_key_used_in_code_is_translated():
         keys |= set(re.findall(r'["\'](error\.[a-z_.]+)["\']', f.read_text(encoding="utf-8")))
     ko = i18n.load("ko")
     assert keys and all(k in ko for k in keys), keys - set(ko)
+
+
+def _flagged_save(core, tmp_path):
+    sf = core.SaveFile(cc=core.CountryCode("en"), gv=core.GameVersion(150000))
+    sf.show_ban_message = True
+    p = tmp_path / "flagged"
+    p.write_bytes(sf.to_data().data)
+    return p
+
+
+def test_ban_message_removed_on_open_by_default_and_visible_in_changes(qtbot, win, core, tmp_path):
+    p = _flagged_save(core, tmp_path)
+    open_and_wait(qtbot, win, p)
+    assert win.session.save.show_ban_message is False
+    assert win.session.modified  # visible, undoable edit - not silent
+    assert [c.key for c in win.session.tracker.changes()] == ["flag.ban_message"]
+    win.undo()
+    assert win.session.save.show_ban_message is True
+
+
+def test_ban_message_kept_when_setting_off(qtbot, win, core, tmp_path):
+    win.settings.set("remove_ban_message_on_open", False)
+    try:
+        open_and_wait(qtbot, win, _flagged_save(core, tmp_path))
+        assert win.session.save.show_ban_message is True and not win.session.modified
+    finally:
+        win.settings.set("remove_ban_message_on_open", True)  # settings file is shared in-session

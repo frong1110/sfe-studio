@@ -97,6 +97,7 @@
 | `gold_pass` | `core/game/catbase/nyanko_club.py:230` | 설계 완료 | `misc` | - | - |
 | `medals` | `core/game/catbase/medals.py:91` | 설계 완료 | `misc` | - | - |
 | `missions` | `core/game/catbase/mission.py:202` | 설계 완료 | `misc` | - | - |
+| `밴 메시지 제거 (REMOVE_BAN_MESSAGE_ON_LOAD)` | `cli/feature_handler.py:296` | 테스트 완료 | `gui/pages/pages.py`(설정), `service/features/flags.py` | `tests/unit/test_flags.py`, `tests/gui/test_pages.py` | 열 때 자동 적용(설정으로 끌 수 있음, 기본 켜짐). 수정 내역에 기록되고 실행 취소 가능 |
 | `unlock_equip_menu` | `cli/edits/basic_items.py:399` | 설계 완료 | `misc` | - | - |
 | `fix_gamatoto_crash / fix_ototo_crash / fix_time_errors / fix_officer_pass_crash` | `cli/edits/fixes.py:9-22, core/game/catbase/officer_pass.py:75` | 설계 완료 | `misc (복구 도구)` | - | - |
 

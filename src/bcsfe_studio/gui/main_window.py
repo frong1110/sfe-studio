@@ -30,6 +30,7 @@ from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.backup_service import BackupService
 from bcsfe_studio.service.errors import StudioError
 from bcsfe_studio.service.features.currency import CurrencyService
+from bcsfe_studio.service.features.flags import FlagService
 from bcsfe_studio.service.session import SessionContext
 from bcsfe_studio.settings import Settings
 
@@ -49,6 +50,7 @@ class MainWindow(QMainWindow):
         self.session = session
         self.tasks = TaskRunner()
         self.ctx = AppContext(session, settings, self.tasks, CurrencyService(session),
+                              FlagService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
         self.resize(1180, 760)
@@ -238,6 +240,8 @@ class MainWindow(QMainWindow):
 
         def done(opened) -> None:
             self.session.adopt(opened)
+            if self.settings.get("remove_ban_message_on_open") and self.ctx.flags.remove_ban_message():
+                self.notify(tr("status.ban_removed"))
             self.settings.set("last_dir", str(path.parent))
             self.notify(tr("status.opened", name=path.name))
 

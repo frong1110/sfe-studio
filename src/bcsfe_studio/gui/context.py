@@ -8,6 +8,7 @@ from dataclasses import dataclass
 
 from bcsfe_studio.gui.tasks import TaskRunner
 from bcsfe_studio.service.features.currency import CurrencyService
+from bcsfe_studio.service.features.flags import FlagService
 from bcsfe_studio.service.session import SessionContext
 from bcsfe_studio.settings import Settings
 
@@ -18,5 +19,6 @@ class AppContext:
     settings: Settings
     tasks: TaskRunner
     currency: CurrencyService
+    flags: FlagService
     notify: Callable[[str], None]          # status-bar message
     reload_open_save: Callable[[], None]   # re-open the current file (after a restore)
