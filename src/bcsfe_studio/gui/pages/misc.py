@@ -22,7 +22,7 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from bcsfe_studio.gui.context import AppContext
-from bcsfe_studio.gui.dialogs import show_error
+from bcsfe_studio.gui.dialogs import confirm, show_error
 from bcsfe_studio.gui.pages.base import Page
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.errors import StudioError
@@ -265,11 +265,117 @@ class MiscPage(Page):
         area.setWidgetResizable(True)
         area.setWidget(self.gamoto)
         self.tabs.addTab(area, tr("gamoto.tab"))
+        self.data = MiscDataWidget(ctx)
+        area2 = QScrollArea()
+        area2.setWidgetResizable(True)
+        area2.setWidget(self.data)
+        self.tabs.addTab(area2, tr("misc.tab"))
         self.root.addWidget(self.tabs, 1)
 
     def refresh(self) -> None:
         self.gamoto.refresh()
+        self.data.refresh()
 
     def activated(self) -> None:
         self.gamoto.activated()
 
+
+
+class MiscDataWidget(QWidget):
+    """Play time, gacha seeds, one-click unlocks and crash fixes."""
+
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__()
+        self.ctx = ctx
+        self.svc = ctx.misc
+        lay = QVBoxLayout(self)
+        # play time
+        self.h, self.m, self.s = _spin(), _spin(59), _spin(59)
+        self.btn_time = QPushButton(tr("misc.apply"))
+        lay.addWidget(GamotoWidget._group(tr("misc.playtime"), [
+            self.h, QLabel(tr("misc.hours")), self.m, QLabel(tr("misc.minutes")),
+            self.s, QLabel(tr("misc.seconds")), self.btn_time]))
+        self.btn_time.clicked.connect(lambda: self._do(
+            tr("misc.playtime"),
+            lambda: self.svc.set_playtime(self.h.value(), self.m.value(), self.s.value())))
+        # seeds (advanced)
+        self.seeds: dict[str, QSpinBox] = {}
+        seed_box = QGroupBox(tr("misc.seeds"))
+        sl = QVBoxLayout(seed_box)
+        warn = QLabel(tr("misc.seeds_warn"))
+        warn.setObjectName("muted")
+        warn.setWordWrap(True)
+        sl.addWidget(warn)
+        for name in ("rare_seed", "normal_seed", "event_seed"):
+            sp = QSpinBox()
+            sp.setRange(-(2**31), 2**31 - 1)      # QSpinBox is 32-bit signed; see _seed_value
+            sp.setKeyboardTracking(False)
+            btn = QPushButton(tr("misc.apply"))
+            row = QHBoxLayout()
+            row.addWidget(QLabel(tr(f"misc.{name}")))
+            row.addWidget(sp, 1)
+            row.addWidget(btn)
+            sl.addLayout(row)
+            self.seeds[name] = sp
+            btn.clicked.connect(lambda _=False, n=name: self._do(
+                tr(f"misc.{n}"), lambda: self.svc.set_seed(n, self._seed_value(n))))
+        lay.addWidget(seed_box)
+        # one-click
+        self.btns: dict[str, QPushButton] = {}
+        lay.addWidget(self._buttons(tr("misc.unlocks"), [
+            ("filibuster", self.svc.allow_filibuster_reclear, None),
+            ("equip_menu", self.svc.unlock_equip_menu, None),
+            ("restart_pack", self.svc.give_restart_pack, None)]))
+        lay.addWidget(self._buttons(tr("misc.fixes"), [
+            ("fix_gamatoto", self.svc.fix_gamatoto, None),
+            ("fix_time", self.svc.fix_time, None),
+            ("fix_ototo", self.svc.fix_ototo, "misc.confirm_ototo"),
+            ("fix_officer", self.svc.fix_officer_pass, "misc.confirm_officer")]))
+        lay.addStretch(1)
+
+    @staticmethod
+    def _signed(v: int) -> int:
+        return v - 2**32 if v >= 2**31 else v
+
+    def _seed_value(self, name: str) -> int:
+        return self.seeds[name].value() % 2**32      # signed spin <-> u32 bit pattern
+
+    def _buttons(self, title: str, items: list[tuple[str, Callable[[], int], str | None]]):
+        row_w: list[QWidget] = []
+        for key, fn, confirm_key in items:
+            b = QPushButton(tr(f"misc.btn.{key}"))
+            b.setToolTip(tr(f"misc.tip.{key}"))
+            b.clicked.connect(lambda _=False, k=key, f=fn, c=confirm_key: self._click(k, f, c))
+            self.btns[key] = b
+            row_w.append(b)
+        return GamotoWidget._group(title, row_w)
+
+    def _click(self, key: str, fn: Callable[[], int], confirm_key: str | None) -> None:
+        if confirm_key and not confirm(self, tr(confirm_key)):
+            return
+        self._do(tr(f"misc.btn.{key}"), fn)
+
+    def _do(self, label: str, fn: Callable[[], int]) -> None:
+        try:
+            n = fn()
+        except StudioError as e:
+            show_error(self, e)
+            return
+        self.ctx.notify(tr("story.done", action=label, n=n) if n
+                        else tr("story.nochange", action=label))
+        self.refresh()
+
+    def activated(self) -> None:
+        pass
+
+    def refresh(self) -> None:
+        has = self.ctx.session.has_save
+        self.setEnabled(has)
+        if not has:
+            return
+        h, m, s = self.svc.playtime()
+        self.h.setValue(h)
+        self.m.setValue(m)
+        self.s.setValue(s)
+        for name, sp in self.seeds.items():
+            sp.setValue(self._signed(self.svc.seed(name)))

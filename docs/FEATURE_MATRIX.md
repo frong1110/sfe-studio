@@ -65,7 +65,7 @@
 | `add_enigma_stages / clear_enigma_stages` | `core/game/map/enigma.py:167, gauntlets.py:344` | 구현 완료 | `stages` | - | - |
 | `unlock_aku_realm / aku_chapters` | `cli/edits/aku_realm.py:6, core/game/map/aku.py:187` | 구현 완료 | `stages` | - | - |
 | `outbreaks` | `core/game/map/outbreaks.py:212` | 구현 완료 | `stages` | - | - |
-| `filibuster_reclearing` | `cli/edits/basic_items.py:404` | 설계 완료 | `stages` | - | - |
+| `filibuster_reclearing` | `cli/edits/basic_items.py:404` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `sol / event / collab` | `core/game/map/event.py:828-836` | 테스트 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 3개 분류(type 0/1/2). 합성 구조로만 검증(실제 이벤트 세이브 미검증). 맵 이름은 게임 데이터(Map_Name.csv) |
 | `gauntlets / collab_gauntlets / behemoth_culling` | `core/game/map/gauntlets.py:329-339` | 테스트 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 공통 맵 편집기. 합성 세이브 왕복(저장·재열기) 검증 |
 | `uncanny / catamin_stages` | `core/game/map/uncanny.py:46,117` | 구현 완료 | `gui/pages/map_widget.py`, `service/features/maps.py` | `tests/unit/test_maps_service.py`, `tests/gui/test_map_widget.py` | 공통 맵 편집기(언캐니 NA/13000, 고양이 드링크 B/14000). 별도의 catamin 클리어 횟수 전용 편집(UncannyChapters.change_clear_amount_catamin)은 미이식 |
@@ -87,19 +87,19 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `rare/normal/event_gatya_seed` | `cli/edits/basic_items.py:354-362` | 설계 완료 | `misc` | - | 고급 항목으로 분리 표시 |
+| `rare/normal/event_gatya_seed` | `cli/edits/basic_items.py:354-362` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (고급 항목·경고 표시) |
 | `unlocked_slots` | `core/game/battle/slots.py:193` | 설계 완료 | `misc` | - | - |
 | `reset_gambling_events` | `core/game/catbase/gambling.py:107` | 설계 완료 | `misc` | - | - |
-| `restart_pack` | `cli/edits/basic_items.py:315` | 설계 완료 | `misc` | - | - |
-| `playtime` | `core/game/catbase/playtime.py` | 설계 완료 | `misc` | - | - |
+| `restart_pack` | `cli/edits/basic_items.py:315` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
+| `playtime` | `core/game/catbase/playtime.py` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 | `enemy_guide` | `cli/edits/enemy_editor.py:169` | 설계 완료 | `misc` | - | - |
 | `user_rank_rewards` | `core/game/catbase/user_rank_rewards.py:267` | 설계 완료 | `misc` | - | - |
 | `gold_pass` | `core/game/catbase/nyanko_club.py:230` | 설계 완료 | `misc` | - | - |
 | `medals` | `core/game/catbase/medals.py:91` | 설계 완료 | `misc` | - | - |
 | `missions` | `core/game/catbase/mission.py:202` | 설계 완료 | `misc` | - | - |
 | `밴 메시지 제거 (REMOVE_BAN_MESSAGE_ON_LOAD)` | `cli/feature_handler.py:296` | 테스트 완료 | `gui/pages/pages.py`(설정), `service/features/flags.py` | `tests/unit/test_flags.py`, `tests/gui/test_pages.py` | 열 때 자동 적용(설정으로 끌 수 있음, 기본 켜짐). 수정 내역에 기록되고 실행 취소 가능 |
-| `unlock_equip_menu` | `cli/edits/basic_items.py:399` | 설계 완료 | `misc` | - | - |
-| `fix_gamatoto_crash / fix_ototo_crash / fix_time_errors / fix_officer_pass_crash` | `cli/edits/fixes.py:9-22, core/game/catbase/officer_pass.py:75` | 설계 완료 | `misc (복구 도구)` | - | - |
+| `unlock_equip_menu` | `cli/edits/basic_items.py:399` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
+| `fix_gamatoto_crash / fix_ototo_crash / fix_time_errors / fix_officer_pass_crash` | `cli/edits/fixes.py:9-22, core/game/catbase/officer_pass.py:75` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (오토토·오피서는 확인창) |
 
 ## 세이브 관리 (`gui/pages/save_manager.py`) — Phase 2
 
