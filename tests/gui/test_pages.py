@@ -191,3 +191,23 @@ def test_core_settings_card(qtbot, win, core, monkeypatch):
     finally:
         svc.set("UNLOCK_CAT_ON_EDIT", before)
         svc.set("DISABLE_MAXES", False)
+
+
+def test_convert_card_requires_acknowledgement(qtbot, win, save_file, monkeypatch):
+    page = win.pages["save_manager"]
+    assert not page.btn_version.isEnabled()                  # no save open
+    open_and_wait(qtbot, win, save_file)
+    page.refresh()
+    assert not page.btn_version.isEnabled()                  # not acknowledged yet
+    page.convert_ack.setChecked(True)
+    assert page.btn_version.isEnabled() and page.region_box.count() >= 4
+    monkeypatch.setattr("bcsfe_studio.gui.pages.save_manager.confirm", lambda *a: False)
+    page.version_edit.setText("16.0.0")
+    page.btn_version.click()
+    assert win.ctx.convert.current()[1] == "15.0.0"          # declined -> unchanged
+    monkeypatch.setattr("bcsfe_studio.gui.pages.save_manager.confirm", lambda *a: True)
+    page.btn_version.click()
+    assert win.ctx.convert.current()[1] == "16.0.0" and win.session.modified
+    page.region_box.setCurrentIndex(page.region_box.findData("kr"))
+    page.btn_region.click()
+    assert win.ctx.convert.current()[0] == "kr"

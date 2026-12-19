@@ -36,6 +36,7 @@ from bcsfe_studio.gui.theme import build_qss, palette
 from bcsfe_studio.gui.theme.tokens import SPACE
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.backup_service import BackupService
+from bcsfe_studio.service.convert import ConvertService
 from bcsfe_studio.service.core_config import CoreConfigService
 from bcsfe_studio.service.errors import StudioError
 from bcsfe_studio.service.features.cats import CatService
@@ -91,6 +92,7 @@ class MainWindow(QMainWindow):
                               StorageService(session),
                               OrbService(session),
                               CoreConfigService(),
+                              ConvertService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
         self.resize(1180, 760)
