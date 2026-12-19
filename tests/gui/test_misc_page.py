@@ -26,6 +26,9 @@ def page(qtbot, win, save_file, monkeypatch):
                         lambda s: [(1, "고양이 3마리 모으기", 3), (2, "스테이지 클리어", 1)])
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_scheme_items",
                         lambda s: [(1, "냥코 캔 100개"), (2, "고양이 눈 1개"), (3, "열매")])
+    from bcsfe_studio.service.features.skills import SkillCatalog
+    monkeypatch.setattr("bcsfe_studio.gui.pages.skills_widget.load_skill_catalog",
+                        lambda s: SkillCatalog(["냥코포", "속도"], [20, 10], [30, 5]))
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_medal_names",
                         lambda s: {0: ("첫 메달", "조건A"), 2: ("둘째", "조건B")})
     open_and_wait(qtbot, win, save_file)
@@ -183,6 +186,31 @@ def test_scheme_items_tab(page, win):
     t.list.item(0).setCheckState(Qt.CheckState.Checked)
     t.btn_b.click()                                  # remove 1 and 3
     assert si.to_obtain == [] and si.received == [2]
+
+
+def test_special_skills_tab(page, win):
+    sk = win.session.save.special_skills.skills
+    for x in sk:
+        x.upgrade.base = x.upgrade.plus = 0
+    t = page.skills
+    t.refresh()
+    _wait(t, lambda: len(t.rows) == 2)
+    t.rows[0][0].setValue(7)
+    t.rows[0][1].setValue(3)
+    t.btn_apply.click()
+    assert (sk[0].upgrade.base, sk[0].upgrade.plus) == (6, 3)
+    assert (sk[1].upgrade.base, sk[1].upgrade.plus) == (6, 3)     # hidden mirror
+    assert win.session.save.rank_up_sale_value == 0x7FFFFFFF
+    t.btn_max.click()
+    assert (sk[2].upgrade.base, sk[2].upgrade.plus) == (9, 5)
+    win.undo()
+    assert (sk[2].upgrade.base, sk[2].upgrade.plus) == (0, 0)
+    assert win.ctx.skills.set_levels(t.cat, {0: (8, 3)}) == 1
+    import pytest as _p
+
+    from bcsfe_studio.service.errors import StudioError
+    with _p.raises(StudioError):
+        win.ctx.skills.set_levels(t.cat, {1: (11, 0)})
 
 
 def test_gold_pass_buttons(page, win, monkeypatch):
