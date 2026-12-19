@@ -13,6 +13,7 @@ from bcsfe_studio.gui.pages.base import Page
 from bcsfe_studio.gui.pages.cats import CatsPage
 from bcsfe_studio.gui.pages.currency import CurrencyPage
 from bcsfe_studio.gui.pages.dashboard import DashboardPage
+from bcsfe_studio.gui.pages.game_data_card import GameDataCard
 from bcsfe_studio.gui.pages.items import ItemsPage
 from bcsfe_studio.gui.pages.misc import MiscPage
 from bcsfe_studio.gui.pages.save_manager import SaveManagerPage
@@ -71,4 +72,9 @@ class SettingsPage(Page):
         card.body.addWidget(hint)
         self.root.addWidget(card)
         self.root.addWidget(card2)
+        self.game_data = GameDataCard(ctx)
+        self.root.addWidget(self.game_data)
         self.finish()
+
+    def refresh(self) -> None:
+        self.game_data.refresh()
