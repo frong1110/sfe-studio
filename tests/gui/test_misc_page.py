@@ -24,6 +24,8 @@ def page(qtbot, win, save_file, monkeypatch):
                         lambda s: [(0, 10, "냥코 캔 100"), (1, 20, "고양이 눈"), (2, 999, "먼 보상")])
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_missions",
                         lambda s: [(1, "고양이 3마리 모으기", 3), (2, "스테이지 클리어", 1)])
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_scheme_items",
+                        lambda s: [(1, "냥코 캔 100개"), (2, "고양이 눈 1개"), (3, "열매")])
     monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_medal_names",
                         lambda s: {0: ("첫 메달", "조건A"), 2: ("둘째", "조건B")})
     open_and_wait(qtbot, win, save_file)
@@ -129,7 +131,7 @@ def test_enemy_guide_tab(page, win):
     win.session.save.enemy_guide = [0, 0, 0, 0]
     e = page.enemies
     e.refresh()
-    _wait(e, lambda: e.list.count() == 2)           # valid-only filter: ids 0 and 2
+    _wait(e, lambda: e._for is not None and e.list.count() == 2)   # valid-only: ids 0 and 2
     assert "고양이" in e.list.item(0).text()
     e.list.item(1).setCheckState(Qt.CheckState.Checked)
     e.btn_a.click()
@@ -163,6 +165,24 @@ def test_missions_tab(page, win):
     t.btn_a.click()
     assert m.clear_states[1] == 2 and m.requirements[1] == 3
     assert t.list.item(0).text().startswith("🎁")
+
+
+def test_scheme_items_tab(page, win):
+    si = win.session.save.scheme_items
+    si.to_obtain, si.received = [3], [1, 2]
+    t = page.scheme
+    t.refresh()
+    _wait(t, lambda: t.list.count() == 3)
+    assert t.list.item(0).text().startswith("✔") and t.list.item(2).text().startswith("🎁")
+    t.list.item(0).setCheckState(Qt.CheckState.Checked)
+    t.list.item(2).setCheckState(Qt.CheckState.Checked)
+    t.btn_a.click()                                  # grant 1 and 3
+    assert sorted(si.to_obtain) == [1, 3] and si.received == [2]
+    win.undo()
+    assert si.to_obtain == [3] and si.received == [1, 2]
+    t.list.item(0).setCheckState(Qt.CheckState.Checked)
+    t.btn_b.click()                                  # remove 1 and 3
+    assert si.to_obtain == [] and si.received == [2]
 
 
 def test_gold_pass_buttons(page, win, monkeypatch):
