@@ -170,3 +170,24 @@ def test_json_export_import_buttons(qtbot, win, save_file, tmp_path, monkeypatch
     monkeypatch.setattr(f"{mod}.getSaveFileName", lambda *a, **k: (str(out), ""))
     page.btn_export.click()
     assert not out.exists()                                    # credentials not confirmed
+
+
+def test_core_settings_card(qtbot, win, core, monkeypatch):
+    from bcsfe_studio.service.core_config import CoreConfigService
+
+    svc = CoreConfigService()
+    before = svc.get("UNLOCK_CAT_ON_EDIT")
+    page = win.pages["settings"]
+    try:
+        chk = page.core_widgets["UNLOCK_CAT_ON_EDIT"]
+        chk.click()
+        assert svc.get("UNLOCK_CAT_ON_EDIT") is (not before)
+        assert win.ctx.cats.options.unlock_on_edit is (not before)   # applied immediately
+        # dangerous option: declined -> unchanged and widget reverted
+        monkeypatch.setattr("bcsfe_studio.gui.dialogs.confirm", lambda *a, **k: False)
+        dm = page.core_widgets["DISABLE_MAXES"]
+        dm.click()
+        assert svc.get("DISABLE_MAXES") is False and not dm.isChecked()
+    finally:
+        svc.set("UNLOCK_CAT_ON_EDIT", before)
+        svc.set("DISABLE_MAXES", False)

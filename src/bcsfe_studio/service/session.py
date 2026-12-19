@@ -63,6 +63,10 @@ class SessionContext:
     def modified(self) -> bool:
         return self.tracker.modified
 
+    def refresh_views(self) -> None:
+        """Ask pages to re-read the save (e.g. after a setting changed value limits)."""
+        self._changed()
+
     def subscribe(self, fn: Callable[[], None]) -> None:
         self._listeners.append(fn)
 
