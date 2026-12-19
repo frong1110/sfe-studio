@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+from pathlib import Path
+
+from bcsfe_studio.service.features.currency import SPECS
+
+from .conftest import open_and_wait
+
+
+def row(win, key):
+    return next(r for r in win.pages["currency"].rows if r.spec.key == key)
+
+
+def test_currency_page_disabled_without_save(win):
+    page = win.pages["currency"]
+    assert not page.hint.isHidden()
+    assert all(not r.spin.isEnabled() for r in page.rows)
+
+
+def test_currency_page_shows_all_specs_with_limits(qtbot, win, save_file):
+    open_and_wait(qtbot, win, save_file)
+    page = win.pages["currency"]
+    assert len(page.rows) == len(SPECS) and page.hint.isHidden()
+    r = row(win, "catfood")
+    assert r.spin.isEnabled() and r.spin.maximum() == 45000 and "45,000" in r.max.text()
+
+
+def test_editing_a_spinbox_commits_one_undo_step(qtbot, win, save_file):
+    open_and_wait(qtbot, win, save_file)
+    r = row(win, "xp")
+    r.spin.setValue(1234)
+    r.spin.editingFinished.emit()
+    assert win.ctx.currency.get("xp") == 1234
+    assert "0" in r.diff.text() and r.reset.isEnabled()  # shows original value
+    r.reset.click()
+    assert win.ctx.currency.get("xp") == 0 and r.diff.text() == ""
+
+
+def test_risky_edit_requires_confirmation(qtbot, win, save_file, monkeypatch):
+    open_and_wait(qtbot, win, save_file)
+    r = row(win, "catfood")
+    asked = []
+    monkeypatch.setattr("bcsfe_studio.gui.pages.currency.confirm",
+                        lambda _p, text, title: asked.append(text) or False)
+    r.spin.setValue(100)
+    r.spin.editingFinished.emit()
+    assert win.ctx.currency.get("catfood") == 0 and r.spin.value() == 0  # declined -> reverted
+    assert len(asked) == 1
+    monkeypatch.setattr("bcsfe_studio.gui.pages.currency.confirm", lambda *_a: True)
+    r.spin.setValue(100)
+    r.spin.editingFinished.emit()
+    assert win.ctx.currency.get("catfood") == 100
+
+
+def test_bulk_max_is_one_undo_step_and_reset_all(qtbot, win, save_file, monkeypatch):
+    open_and_wait(qtbot, win, save_file)
+    monkeypatch.setattr("bcsfe_studio.gui.pages.currency.confirm", lambda *_a: True)
+    page = win.pages["currency"]
+    page.max_all.click()
+    cur = win.ctx.currency
+    assert cur.get("catfood") == cur.max_for("catfood") and cur.get("xp") == cur.max_for("xp")
+    assert cur.get("platinum_shards") == 0  # intentionally excluded from bulk
+    win.undo()
+    assert cur.get("catfood") == 0 and cur.get("xp") == 0
+    win.redo()
+    page.reset_all.click()
+    assert all(cur.get(s.key) == 0 for s in SPECS) and not win.session.modified
+
+
+def test_dashboard_shows_data_and_changes(qtbot, win, save_file):
+    open_and_wait(qtbot, win, save_file)
+    win.ctx.currency.set("xp", 77)
+    win.navigate("dashboard")
+    texts = " ".join(lbl.text() for lbl in win.pages["dashboard"].grid_host.findChildren(
+        __import__("PySide6.QtWidgets", fromlist=["QLabel"]).QLabel))
+    assert "77" in texts and "EN" in texts and str(save_file) in texts
+
+
+def test_save_manager_lists_backs_up_and_restores(qtbot, win, save_file, monkeypatch):
+    open_and_wait(qtbot, win, save_file)
+    page = win.pages["save_manager"]
+    page.refresh()
+    assert page.table.rowCount() == 1  # the automatic backup made on open
+    win.backup_now()  # identical bytes -> deduped, still exactly one "manual" entry
+    page.refresh()
+    kinds = {i.label for i in page.infos}
+    assert kinds == {"open", "manual"}
+
+    # modify the file on disk, then restore the 'open' backup over it
+    save_file.write_bytes(b"corrupted")
+    page.table.selectRow(next(i for i, x in enumerate(page.infos) if x.label == "open"))
+    monkeypatch.setattr("bcsfe_studio.gui.pages.save_manager.QFileDialog.getSaveFileName",
+                        lambda *a, **k: (str(save_file), ""))
+    monkeypatch.setattr("bcsfe_studio.gui.pages.save_manager.confirm", lambda *_a: True)
+    page.btn_restore.click()
+    qtbot.waitUntil(lambda: not win.tasks.busy and win.session.has_save, timeout=10000)
+    assert save_file.read_bytes() != b"corrupted"
+    assert any(i.label == "pre-restore" for i in win.session.backups.list())
+
+
+def test_task_runner_serializes(qtbot):
+    from bcsfe_studio.gui.tasks import TaskRunner
+
+    tr_ = TaskRunner()
+    out = []
+    assert tr_.run("a", lambda: 1, out.append, out.append)
+    assert not tr_.run("b", lambda: 2, out.append, out.append)
+    qtbot.waitUntil(lambda: out == [1], timeout=5000)
+    assert not tr_.busy
+    assert tr_.run("c", lambda: 1 / 0, out.append, out.append)
+    qtbot.waitUntil(lambda: len(out) == 2, timeout=5000)
+    assert isinstance(out[1], ZeroDivisionError)
+
+
+def test_every_error_key_used_in_code_is_translated():
+    import re
+
+    from bcsfe_studio import i18n
+
+    root = Path(__file__).parents[2] / "src" / "bcsfe_studio"
+    keys = set()
+    for f in root.rglob("*.py"):
+        keys |= set(re.findall(r'["\'](error\.[a-z_.]+)["\']', f.read_text(encoding="utf-8")))
+    ko = i18n.load("ko")
+    assert keys and all(k in ko for k in keys), keys - set(ko)

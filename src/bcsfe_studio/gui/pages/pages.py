@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Phase 1 pages. Only Dashboard (empty state) and Settings are functional."""
+"""Page registry. Pages not implemented yet are explicit placeholders (never fake data)."""
 
 from __future__ import annotations
 
@@ -8,26 +8,15 @@ from collections.abc import Callable
 from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel
 
 from bcsfe_studio import i18n
+from bcsfe_studio.gui.context import AppContext
 from bcsfe_studio.gui.pages.base import Page, PlaceholderPage
+from bcsfe_studio.gui.pages.currency import CurrencyPage
+from bcsfe_studio.gui.pages.dashboard import DashboardPage
+from bcsfe_studio.gui.pages.save_manager import SaveManagerPage
 from bcsfe_studio.gui.widgets.card import Card
 from bcsfe_studio.i18n import tr
 
-
-class DashboardPage(Page):
-    key = "dashboard"
-
-    def __init__(self) -> None:
-        super().__init__()
-        card = Card()
-        msg = QLabel(tr("page.dashboard.empty"))
-        msg.setObjectName("muted")
-        card.body.addWidget(msg)
-        self.root.addWidget(card)
-        self.finish()
-
-
-class CurrencyPage(PlaceholderPage):
-    key, phase = "currency", "Phase 2"
+__all__ = ["CurrencyPage", "DashboardPage", "SaveManagerPage"]
 
 
 class CatsPage(PlaceholderPage):
@@ -50,16 +39,12 @@ class MiscPage(PlaceholderPage):
     key, phase = "misc", "Phase 4"
 
 
-class SaveManagerPage(PlaceholderPage):
-    key, phase = "save_manager", "Phase 2"
-
-
 class SettingsPage(Page):
     key = "settings"
 
-    def __init__(self, on_theme: Callable[[str], None], on_language: Callable[[str], None],
-                 theme: str, language: str) -> None:
-        super().__init__()
+    def __init__(self, ctx: AppContext, on_theme: Callable[[str], None],
+                 on_language: Callable[[str], None]) -> None:
+        super().__init__(ctx)
         card = Card(tr("settings.appearance"))
 
         row = QHBoxLayout()
@@ -67,7 +52,7 @@ class SettingsPage(Page):
         self.theme_box = QComboBox()
         self.theme_box.addItem(tr("settings.theme.dark"), "dark")
         self.theme_box.addItem(tr("settings.theme.light"), "light")
-        self.theme_box.setCurrentIndex(self.theme_box.findData(theme))
+        self.theme_box.setCurrentIndex(self.theme_box.findData(ctx.settings.get("theme")))
         self.theme_box.currentIndexChanged.connect(
             lambda _i: on_theme(self.theme_box.currentData()))
         row.addWidget(self.theme_box)
@@ -79,7 +64,7 @@ class SettingsPage(Page):
         self.lang_box = QComboBox()
         for code in i18n.available():
             self.lang_box.addItem(code, code)
-        self.lang_box.setCurrentIndex(max(0, self.lang_box.findData(language)))
+        self.lang_box.setCurrentIndex(max(0, self.lang_box.findData(ctx.settings.get("language"))))
         self.lang_box.currentIndexChanged.connect(
             lambda _i: on_language(self.lang_box.currentData()))
         row2.addWidget(self.lang_box)

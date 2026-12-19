@@ -11,17 +11,17 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `catfood` | `cli/edits/basic_items.py:23` | 설계 완료 | `currency` | - | 편집 시 `BackupMetaData.add_managed_item` 기록(서버 업로드용) 재현 필요. 경고 문구 유지 |
-| `xp` | `cli/edits/basic_items.py:41` | 설계 완료 | `currency` | - | - |
-| `normal_tickets` | `cli/edits/basic_items.py:50` | 설계 완료 | `currency` | - | - |
-| `rare_tickets` | `cli/edits/basic_items.py:94` | 설계 완료 | `currency` | - | 안전 대안(rare_ticket_trade)으로 유도하는 흐름 유지; managed item 기록 |
+| `catfood` | `cli/edits/basic_items.py:23` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | 편집 시 `BackupMetaData.add_managed_item` 기록(서버 업로드용) 재현 필요. 경고 문구 유지; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
+| `xp` | `cli/edits/basic_items.py:41` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | -; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
+| `normal_tickets` | `cli/edits/basic_items.py:50` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | -; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
+| `rare_tickets` | `cli/edits/basic_items.py:94` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | 안전 대안(rare_ticket_trade)으로 유도하는 흐름 유지; managed item 기록; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
 | `rare_ticket_trade_feature_name` | `cli/edits/rare_ticket_trade.py:9` | 설계 완료 | `currency` | - | 관련 소스 로직 분석 필요 |
-| `platinum_tickets` | `cli/edits/basic_items.py:117` | 설계 완료 | `currency` | - | managed item 기록 여부 확인 필요 |
-| `legend_tickets` | `cli/edits/basic_items.py:142` | 설계 완료 | `currency` | - | 동일 |
-| `platinum_shards` | `cli/edits/basic_items.py:161` | 설계 완료 | `currency` | - | - |
-| `np` | `cli/edits/basic_items.py:176` | 설계 완료 | `currency` | - | - |
-| `leadership` | `cli/edits/basic_items.py:185` | 설계 완료 | `currency` | - | - |
-| `100_million_tickets` | `cli/edits/basic_items.py:61` | 설계 완료 | `currency` | - | 경고 문구 유지 |
+| `platinum_tickets` | `cli/edits/basic_items.py:117` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | managed item 기록 여부 확인 필요; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
+| `legend_tickets` | `cli/edits/basic_items.py:142` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | 동일; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
+| `platinum_shards` | `cli/edits/basic_items.py:161` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | -; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
+| `np` | `cli/edits/basic_items.py:176` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | -; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
+| `leadership` | `cli/edits/basic_items.py:185` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | -; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
+| `100_million_tickets` | `cli/edits/basic_items.py:61` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | 경고 문구 유지; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
 | `event_tickets` | `cli/edits/event_tickets.py:35` | 설계 완료 | `currency` | - | 서버 이벤트 데이터 필요(네트워크) |
 | `treasure_chests` | `cli/edits/basic_items.py:247` | 설계 완료 | `currency` | - | - |
 
@@ -104,7 +104,7 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `save_save / save_save_file / 문서 폴더 저장` | `cli/save_management.py:15,38` | 설계 완료 | `save_manager` | - | 원본 `to_file`은 예외를 삼킴 → 서비스에서 원자적 저장으로 대체(수정 내역 기록) |
+| `save_save / save_save_file / 문서 폴더 저장` | `cli/save_management.py:15,38` | 테스트 완료 | `gui/main_window.py`, `service/save_service.py` | `tests/unit/test_save_session.py`, `tests/gui/test_main_window.py` | 원본 `to_file`은 예외를 삼킴 → 서비스에서 원자적 저장으로 대체. '문서 폴더 저장'은 '다른 이름으로 저장'으로 대체. 저장 시 managed item 업로드 확인(`upload_items_checker`)은 서버 연동(Phase 4)에서 구현 |
 | `export_save / load_save (JSON)` | `cli/save_management.py:235,488; cli/main.py:~230` | 설계 완료 | `save_manager` | - | `to_dict/from_dict` 사용 |
 | `convert_region / convert_version` | `cli/save_management.py:504,516` | 설계 완료 | `save_manager` | - | 위험 작업: 백업 후 실행, 경고 |
 | `세이브 파일 선택/최근 세이브/ADB·루트·Waydroid에서 가져오기` | `cli/save_management.py, cli/recent_saves.py, core/io/adb_handler.py` | 보류 | `save_manager` | - | Windows 사용자 대상 우선순위 낮음. ADB는 후속 단계에서 검토 |

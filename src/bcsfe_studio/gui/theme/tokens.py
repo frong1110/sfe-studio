@@ -66,6 +66,12 @@ QComboBox, QLineEdit, QSpinBox {{ background: {p.bg}; border: 1px solid {p.borde
 QComboBox::drop-down {{ border: none; width: 22px; }}
 QComboBox:focus, QLineEdit:focus, QSpinBox:focus {{ border: 1px solid {p.accent}; }}
 QComboBox QAbstractItemView {{ background: {p.card}; selection-background-color: {p.accent}; }}
+QTableView, QTableWidget {{ background: {p.card}; alternate-background-color: {p.bg}; border: 1px solid {p.border};
+  border-radius: 8px; gridline-color: {p.border}; selection-background-color: {p.accent};
+  selection-color: {p.accent_text}; }}
+QHeaderView::section {{ background: {p.surface}; color: {p.text_muted}; border: none;
+  border-bottom: 1px solid {p.border}; padding: 6px 8px; }}
+QTableCornerButton::section {{ background: {p.surface}; border: none; }}
 QToolTip {{ background: {p.card}; border: 1px solid {p.border}; padding: 4px; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; }}
 QScrollBar::handle:vertical {{ background: {p.border}; border-radius: 5px; min-height: 24px; }}

@@ -20,6 +20,8 @@ _P = {
     "open": '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     "save": '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/>',
     "save_as": '<path d="M5 3h11l3 3v7M5 3v18h8M8 3v6h8V3"/><path d="M16 21l5-5 2 2-5 5h-2z"/>',
+    "undo": '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    "redo": '<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
     "backup": '<path d="M4 12a8 8 0 1 0 3-6.2L4 8M4 3v5h5"/><path d="M12 8v4l3 2"/>',
 }
 
