@@ -2,7 +2,11 @@
 
 BCSFE Studio의 변경 이력입니다. 원본 BCSFE의 이력은 [docs/upstream/CHANGELOG.md](docs/upstream/CHANGELOG.md)에 있습니다.
 
+## 0.1.0.dev1 (프리릴리스)
+
 - 계정·서버에 '이전 코드로 세이브 가져오기' 추가(모의 서버로만 테스트, 실제 서버 미검증)
+
+## 0.1.0.dev0 (프리릴리스)
 
 - 첫 프리릴리스 v0.1.0.dev0 게시(Windows x64 zip + SHA-256). 서명되지 않았고 Windows 실기 검증 전이므로 시험용
 
