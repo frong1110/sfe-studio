@@ -1,0 +1,62 @@
+# ROADMAP — 개발 단계 및 진행 상황
+
+> 기준 문서: **계획과 진행 상태**의 단일 기준. 기능별 상태는 `FEATURE_MATRIX.md`가 기준이므로 여기서는 반복하지 않는다.
+> 갱신일: 2026-12-19 · 현재: **Phase 0 완료, 사용자 승인 대기**
+
+## 사용자 결정이 필요한 항목
+
+| ID | 결정 | 권장 | 영향 |
+|---|---|---|---|
+| D1 | 서버 연동 기능(`save_upload`, `unban_account`, `upload_items`, 계정 정보 편집)을 이식할지 | **보류**(기본 비활성). 필요하면 Phase 4 이후 별도 옵트인 | 계정 제재 위험·약관. FEATURE_MATRIX "보류" |
+| D2 | 캐릭터 이미지 출처 | 원본에 이미지 없음. 1순위: 이미지 없이 이름/ID 중심 UI + 사용자 로컬 폴더 지정 시 표시. 2순위: 합법 출처 확인 후 다운로드 | 요구 7.3의 이미지 항목, IP 위험 |
+| D3 | 기존 `README.md`/`CHANGELOG.md`를 `docs/upstream/`로 이동한 것(이미 반영) | 승인 요청 | 새 README/CHANGELOG 작성을 위해 `git mv`. upstream 병합 시 rename으로 추적됨 |
+| D4 | 데이터 폴더를 `%APPDATA%\BCSFEStudio`로 분리(원본 `Documents\bcsfe`와 별개) | 분리 + "기존 데이터 가져오기" | 사용자 혼란 최소화 |
+| D5 | 게임 데이터 호스트: 기본 `git.battlecatsmodding.org`, 대체 GitLab 미러 | 기본값을 GitLab 미러(이 세션에서 접근 확인)로 두고 원본도 선택 가능 | 가용성 |
+| D6 | Python 버전 | 3.12 | Windows CI 후 확정 |
+
+## Phase 0 — 원본 분석 ✅
+- [x] 소스 분석(구조·진입점·직렬화·결합도·번역·서버·라이선스) → `ANALYSIS.md`
+- [x] 기능 목록·이식 계획 → `FEATURE_MATRIX.md` (77행)
+- [x] 아키텍처 설계 → `ARCHITECTURE.md`
+- [x] 문서 체계 → `AGENTS.md`, `UPSTREAM.md`, `README.md`, `CHANGELOG.md`
+- [ ] **사용자 승인 대기**
+
+## Phase 1 — 기반 구축
+- `pyproject.toml` 정비(스튜디오 패키지, Python ≥3.10, PySide6, 개발 의존성), ruff/pyright/pytest 설정
+- `bcsfe_studio` 골격: `paths`, `i18n`(ko/en), `service/bootstrap`(+대화형 가드), `SessionContext`(캐시 초기화)
+- MainWindow, 사이드바/페이지 전환, 디자인 토큰·다크/라이트 QSS, 위젯 기초(Card, IntFieldEditor, Toast)
+- CI 1차: ruff + pytest(Linux, offscreen) + Windows에서 import/selftest
+- **스파이크**: (a) 가드 방식 검증, (b) KR 팩 한국어 이름을 EN/JP 세이브에 적용 가능성, (c) Windows PyInstaller 최소 번들
+- 완료 기준: 앱이 빈 상태로 실행되고 페이지 전환·테마 전환 동작, 테스트 통과
+
+## Phase 2 — MVP
+- 열기(검증·경고), 자동 백업, 저장(원자적·재검증), 다른 이름으로, 종료 시 경고
+- `ChangeTracker`/Command, 재화 관리 화면(14개 재화), 대시보드 1차, 세이브 관리(백업 목록·복구, JSON 내보내기/가져오기)
+- 작업 TaskRunner(중복 방지·진행률·취소), 로깅, 오류 처리
+- Windows EXE(onedir) 빌드, selftest 통과
+- 완료 기준: 합성 세이브로 열기→재화 편집→저장→재로드 값 일치, 저장 실패 시 원본 보존 테스트
+
+## Phase 3 — 캐릭터 관리
+- GameDataService(다운로드·캐시·이름), `CatTableModel` + 필터/정렬/검색, 상세 패널, 일괄 편집(해금·진화·4차·강화·본능·도감)
+- 성능 측정(수천 행 스크롤, 필터 응답) 및 이미지 지연 로딩(D2 결정에 따름)
+
+## Phase 4 — 전체 기능 이식
+- 스테이지/보물(트리 모델), 아이템, 가마토토/오토토/고양이 사당, 기타 데이터, 복구 도구, 세이브 변환(지역/버전)
+- D1 결정에 따라 계정/서버 기능 처리
+- 기능별 테스트, FEATURE_MATRIX를 "테스트 완료"까지 갱신, 미이식 사유 기록
+
+## Phase 5 — 완성도
+- 전체 한글화 점검(누락 키 0), UX 개선, 접근성(키보드 탐색), 성능, 예외 처리 보강
+- 데이터 손상 방지 검증(퍼징, 중단 시뮬레이션), 대용량/저사양 점검
+
+## Phase 6 — 배포
+- GitHub Actions: lint → test → Windows build → 결과물 검증(selftest) → 아티팩트 → 태그 시 Release(테스트 실패 시 배포 중단)
+- onedir vs onefile 비교(시작 시간, 오탐, 크기), 아이콘/버전 리소스, 라이선스·고지 화면, 소스 제공 링크
+- 클린 Windows 환경 수동 테스트 체크리스트(한글 사용자 이름 포함), 사용자 문서
+
+## 완료 기준 체크 (요구 16)
+`FEATURE_MATRIX` 전부 "테스트 완료" 또는 "보류(사유)" · Windows 독립 실행 · 한국어 UI · 읽기/저장 검증 · 백업·복구 · 캐릭터 검색/필터 · 자동 테스트 통과 · GUI 응답성 · Actions 성공 · UPSTREAM 문서화 · 라이선스 준수 — 현재 모두 미충족(Phase 0 단계).
+
+## 이 세션에서 실행하지 못한 검증
+- Windows 환경 전반(PyInstaller, 한글 경로, DPI)
+- 실제 사용자 세이브 파싱(샘플 없음)
