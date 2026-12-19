@@ -87,7 +87,7 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `rare/normal/event_gatya_seed` | `cli/edits/basic_items.py:354-362` | 설계 완료 | `misc` | - | 고급 항목으로 분리 표시 |
+| `rare/normal/event_gatya_seed` | `cli/edits/basic_items.py:354-362` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (고급 항목·경고 표시) |
 | `unlocked_slots` | `core/game/battle/slots.py:193` | 설계 완료 | `misc` | - | - |
 | `reset_gambling_events` | `core/game/catbase/gambling.py:107` | 설계 완료 | `misc` | - | - |
 | `restart_pack` | `cli/edits/basic_items.py:315` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
@@ -99,7 +99,7 @@
 | `missions` | `core/game/catbase/mission.py:202` | 설계 완료 | `misc` | - | - |
 | `밴 메시지 제거 (REMOVE_BAN_MESSAGE_ON_LOAD)` | `cli/feature_handler.py:296` | 테스트 완료 | `gui/pages/pages.py`(설정), `service/features/flags.py` | `tests/unit/test_flags.py`, `tests/gui/test_pages.py` | 열 때 자동 적용(설정으로 끌 수 있음, 기본 켜짐). 수정 내역에 기록되고 실행 취소 가능 |
 | `unlock_equip_menu` | `cli/edits/basic_items.py:399` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
-| `fix_gamatoto_crash / fix_ototo_crash / fix_time_errors / fix_officer_pass_crash` | `cli/edits/fixes.py:9-22, core/game/catbase/officer_pass.py:75` | 설계 완료 | `misc (복구 도구)` | - | - |
+| `fix_gamatoto_crash / fix_ototo_crash / fix_time_errors / fix_officer_pass_crash` | `cli/edits/fixes.py:9-22, core/game/catbase/officer_pass.py:75` | 구현 완료 | `gui/pages/misc.py`, `service/features/misc_data.py` | `tests/unit/test_misc_data.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 (오토토·오피서는 확인창) |
 
 ## 세이브 관리 (`gui/pages/save_manager.py`) — Phase 2
 
