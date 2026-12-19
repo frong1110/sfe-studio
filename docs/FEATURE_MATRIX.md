@@ -42,13 +42,13 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `unlock_remove_cats` | `cli/edits/cat_editor.py:599` | 설계 완료 | `cats` | - | `UNLOCK_CAT_ON_EDIT`, `RESET_CAT_DATA` 설정 의미 보존 |
-| `upgrade_cats` | `cli/edits/cat_editor.py:686` | 설계 완료 | `cats` | - | `STRICT_UPGRADE` 설정 보존 |
-| `true_form_remove_form_cats / force_true_form_cats` | `cli/edits/cat_editor.py:622,670` | 설계 완료 | `cats` | - | - |
-| `fourth_form_remove_form_cats / force_fourth_form_cats` | `cli/edits/cat_editor.py:646,678` | 설계 완료 | `cats` | - | - |
-| `upgrade_talents_remove_talents_cats` | `cli/edits/cat_editor.py:694` | 설계 완료 | `cats` | - | TalentData 게임 데이터 필요 |
-| `unlock_remove_cat_guide` | `cli/edits/cat_editor.py:719` | 설계 완료 | `cats` | - | - |
-| `cats (통합 편집, SEPARATE_CAT_EDIT_OPTIONS=False 경로)` | `cli/edits/cat_editor.py (`edit_cats`)` | 설계 완료 | `cats` | - | GUI에서는 분리 방식으로 통일 예정(설계 결정 필요 시 보고) |
+| `unlock_remove_cats` | `cli/edits/cat_editor.py:599` | 테스트 완료 | `gui/pages/cats.py`, `service/features/cats.py` | `tests/unit/test_cats_service.py`, `tests/gui/test_cats_page.py` | UNLOCK_CAT_ON_EDIT·RESET_CAT_DATA 규칙 재구현(소스 기준). 합성 세이브·가짜 카탈로그로만 검증 |
+| `upgrade_cats` | `cli/edits/cat_editor.py:686` | 구현 완료 | `gui/pages/cats.py`, `service/features/cats.py` | `tests/unit/test_cats_service.py`, `tests/gui/test_cats_page.py` | 기본/+레벨 직접 설정(최대값은 unitbuy). 원본의 `catseyes_used`·`max_upgrade_level` 갱신과 STRICT_UPGRADE 시뮬레이션은 미재현(게임 내 검증 방식 미확인). 게임 데이터 없으면 편집 비활성 |
+| `true_form_remove_form_cats / force_true_form_cats` | `cli/edits/cat_editor.py:622,670` | 테스트 완료 | `gui/pages/cats.py`, `service/features/cats.py` | `tests/unit/test_cats_service.py`, `tests/gui/test_cats_page.py` | SET_CAT_CURRENT_FORMS 반영, 강제 옵션 지원 |
+| `fourth_form_remove_form_cats / force_fourth_form_cats` | `cli/edits/cat_editor.py:646,678` | 테스트 완료 | `gui/pages/cats.py`, `service/features/cats.py` | `tests/unit/test_cats_service.py`, `tests/gui/test_cats_page.py` | SET_CAT_CURRENT_FORMS 반영, 강제 옵션 지원 |
+| `upgrade_talents_remove_talents_cats` | `cli/edits/cat_editor.py:694` | 구현 완료 | `gui/pages/cats.py`, `service/features/cats.py` | `tests/unit/test_cats_service.py`, `tests/gui/test_cats_page.py` | 본능 편집/모두 최대/초기화. 단일 선택 시 개별 레벨 편집. 본능 데이터가 있는 합성 세이브 테스트는 서비스 단위만(실제 본능 데이터 경로는 수동 확인 필요). 원본의 게임 버전 불일치 경고는 미구현 |
+| `unlock_remove_cat_guide` | `cli/edits/cat_editor.py:719` | 테스트 완료 | `gui/pages/cats.py`, `service/features/cats.py` | `tests/unit/test_cats_service.py`, `tests/gui/test_cats_page.py` | - |
+| `cats (통합 편집, SEPARATE_CAT_EDIT_OPTIONS=False 경로)` | `cli/edits/cat_editor.py (`edit_cats`)` | 보류 | `cats` | - | GUI는 항상 분리 방식(SEPARATE_CAT_EDIT_OPTIONS=True 경로)으로 통일 |
 | `special_skills` | `cli/edits/basic_items.py:395 / core/game/catbase/special_skill.py` | 설계 완료 | `cats` | - | - |
 | `cat_storage` | `cli/edits/storage.py` | 설계 완료 | `cats` | - | - |
 

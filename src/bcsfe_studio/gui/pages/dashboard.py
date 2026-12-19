@@ -12,6 +12,14 @@ from bcsfe_studio.i18n import tr
 KEY_CURRENCIES = ("catfood", "xp", "normal_tickets", "rare_tickets", "np")
 
 
+def _change_name(key: str) -> str:
+    """Field key -> readable name. Cat fields look like `cat.<id>.<field>[.<n>]`."""
+    parts = key.split(".")
+    if parts[0] == "cat" and len(parts) >= 3 and parts[1].isdigit():
+        return tr(f"change.cat.{parts[2]}", id=parts[1])
+    return tr(key)
+
+
 def _fmt(v) -> str:
     if isinstance(v, bool):
         return tr("value.on") if v else tr("value.off")
@@ -93,8 +101,10 @@ class DashboardPage(Page):
         if not changes:
             self._line(ch, tr("dashboard.no_changes"), muted=True)
         for fc in changes[:8]:
-            self._line(ch, tr("dashboard.change_line", name=tr(fc.key),
+            self._line(ch, tr("dashboard.change_line", name=_change_name(fc.key),
                               original=_fmt(fc.original), current=_fmt(fc.current)))
+        if len(changes) > 8:
+            self._line(ch, tr("dashboard.more_changes", n=len(changes) - 8), muted=True)
         bk = Card(tr("dashboard.backups"))
         backups = s.backups.list()[:4]
         if not backups:

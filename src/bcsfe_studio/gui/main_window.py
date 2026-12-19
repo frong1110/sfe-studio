@@ -29,6 +29,7 @@ from bcsfe_studio.gui.theme.tokens import SPACE
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.backup_service import BackupService
 from bcsfe_studio.service.errors import StudioError
+from bcsfe_studio.service.features.cats import CatService
 from bcsfe_studio.service.features.currency import CurrencyService
 from bcsfe_studio.service.features.flags import FlagService
 from bcsfe_studio.service.session import SessionContext
@@ -50,7 +51,7 @@ class MainWindow(QMainWindow):
         self.session = session
         self.tasks = TaskRunner()
         self.ctx = AppContext(session, settings, self.tasks, CurrencyService(session),
-                              FlagService(session),
+                              FlagService(session), CatService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
         self.resize(1180, 760)
@@ -306,6 +307,7 @@ class MainWindow(QMainWindow):
     # --- theme / language ---------------------------------------------------
     def navigate(self, key: str) -> None:
         self.pages[key].refresh()
+        self.pages[key].activated()
         self.stack.setCurrentWidget(self.pages[key])
         self.nav_buttons[key].setChecked(True)
 

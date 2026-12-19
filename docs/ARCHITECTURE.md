@@ -92,6 +92,11 @@ sfe-studio/
 └─ .github/workflows/      ci.yml · release.yml
 ```
 
+### 4.1 Phase 3 구현 메모
+- `service/features/cats.py`: `CatCatalog`(정적 게임 데이터) + `CatService`(편집). 편집은 `_Plan`이 목표 값을 모은 뒤 **실제로 바뀌는 필드만** `SetValue`로 만들어 `Composite` 1건으로 실행(키 `cat.<id>.<field>`) → 기존 ChangeTracker의 undo/순변경 감지를 그대로 사용. 해금의 부수효과(스테이지 드롭 `unit_drops`, 장비 메뉴 `menu_unlocks[2]`, `chara_new_flags`)도 같은 방식으로 추적.
+- `service/images.py`: 아이콘 캐시(런타임 다운로드/폴더 가져오기). `gui/models/cat_model.py`: 모델·필터 프록시·LRU 아이콘 캐시. 네트워크가 필요한 작업은 모두 `TaskRunner` 워커에서 실행하고 UI 적용은 UI 스레드에서 한다.
+- 빈 `SaveFile(cc, gv)`는 고양이 0마리(`Cats.get_gv_cats`가 구버전만 지원) → 테스트는 `Cat.init(i)`로 채운 합성 세이브를 사용.
+
 ## 5. 기술 선택과 근거
 
 | 항목 | 선택 | 근거 / 대안 |
