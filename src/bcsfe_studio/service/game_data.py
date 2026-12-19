@@ -66,7 +66,22 @@ def _size(p: Path) -> int:
     return sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
 
 
-def downloaded() -> list[Pack]:
+# A pack is extracted once and never modified (it is renamed into place), so its size can be
+# cached by path + marker mtime. Walking ~80k files on every UI refresh took ~0.8 s.
+_SIZE_CACHE: dict[tuple[str, int], int] = {}
+
+
+def _cached_size(v: Path) -> int:
+    try:
+        key = (str(v), (v / "downloaded").stat().st_mtime_ns)
+    except OSError:
+        return _size(v)
+    if key not in _SIZE_CACHE:
+        _SIZE_CACHE[key] = _size(v)
+    return _SIZE_CACHE[key]
+
+
+def downloaded(sizes: bool = True) -> list[Pack]:
     base = root()
     out: list[Pack] = []
     if not base.exists():
@@ -74,7 +89,7 @@ def downloaded() -> list[Pack]:
     for cc_dir in sorted(p for p in base.iterdir() if p.is_dir()):
         for v in cc_dir.iterdir():
             if v.is_dir() and not v.name.endswith(".partial") and (v / "downloaded").exists():
-                out.append(Pack(cc_dir.name, v.name, _size(v)))
+                out.append(Pack(cc_dir.name, v.name, _cached_size(v) if sizes else 0))
     return sorted(out, key=lambda p: (p.cc, _vkey(p.version)))
 
 
@@ -175,13 +190,14 @@ def download(cc: str, version: str, progress: Progress | None = None,
     except (tarfile.TarError, OSError, EOFError) as e:
         shutil.rmtree(tmp, ignore_errors=True)
         raise StudioError("gamedata.error.extract", str(e)) from e
+    _SIZE_CACHE.clear()
     return Pack(cc, version, _size(final))
 
 
 def used_for(cc: str, game_version: int) -> tuple[str | None, bool]:
     """Local pack upstream would use for a save: (version, exact). None if nothing suitable."""
     best: tuple[str, int] | None = None
-    for p in downloaded():
+    for p in downloaded(sizes=False):
         if p.cc != cc:
             continue
         parts = _vkey(p.version)
