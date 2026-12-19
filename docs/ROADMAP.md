@@ -1,16 +1,16 @@
 # ROADMAP — 개발 단계 및 진행 상황
 
 > 기준 문서: **계획과 진행 상태**의 단일 기준. 기능별 상태는 `FEATURE_MATRIX.md`가 기준이므로 여기서는 반복하지 않는다.
-> 갱신일: 2026-12-19 · 현재: **Phase 0 완료, 사용자 승인 대기**
+> 갱신일: 2026-12-19 · 현재: **Phase 1 구현 완료(Linux 검증), Windows CI 결과 대기**
 
 ## 사용자 결정이 필요한 항목
 
 | ID | 결정 | 권장 | 영향 |
 |---|---|---|---|
-| D1 | 서버 연동 기능(`save_upload`, `unban_account`, `upload_items`, 계정 정보 편집)을 이식할지 | **보류**(기본 비활성). 필요하면 Phase 4 이후 별도 옵트인 | 계정 제재 위험·약관. FEATURE_MATRIX "보류" |
-| D2 | 캐릭터 이미지 출처 | 원본에 이미지 없음. 1순위: 이미지 없이 이름/ID 중심 UI + 사용자 로컬 폴더 지정 시 표시. 2순위: 합법 출처 확인 후 다운로드 | 요구 7.3의 이미지 항목, IP 위험 |
+| D1 | ✅ **결정(2026-12-19): 이식한다.** 서버 연동 기능(`save_upload`, `unban_account`, `upload_items`, 계정 정보 편집) | Phase 4에서 구현. 기본 비활성 + 첫 사용 시 위험 고지·명시적 동의, 토큰/문의코드 로그 마스킹, 자동 테스트는 모의 서버만 사용(실서버·실계정 금지) | 계정 제재·데이터 손상 가능성을 UI에 명시 |
+| D2 | ✅ **부분 결정(2026-12-19): 위키(Fandom) 이미지 사용 허용.** `tools/fetch_wiki_icons.py`로 `NNN_F.png`(NNN=고양이 ID, F=폼 1~4)를 로컬 캐시에만 내려받음(커밋 금지, `/image_cache/` ignore). 앱 내 런타임 다운로드/출처 표기/재배포 조건은 Phase 3에서 확정. 이전 검토: 캐릭터 이미지 출처 (웹검색 결과: 재배포 가능한 공개 아이콘 저장소는 **찾지 못함**. 위키 이미지는 게임사 저작물이며 스크래핑은 약관 문제) | 이름/ID 중심 UI를 기본으로 하고, 이미지는 (a) 사용자가 본인 게임 파일에서 추출한 폴더를 지정하면 표시, (b) 출처·허용 조건 확인 후 런타임 다운로드 — Phase 3 스파이크에서 가능성 확인 | 요구 7.3의 이미지 항목, IP 위험 |
 | D3 | 기존 `README.md`/`CHANGELOG.md`를 `docs/upstream/`로 이동한 것(이미 반영) | 승인 요청 | 새 README/CHANGELOG 작성을 위해 `git mv`. upstream 병합 시 rename으로 추적됨 |
-| D4 | 데이터 폴더를 `%APPDATA%\BCSFEStudio`로 분리(원본 `Documents\bcsfe`와 별개) | 분리 + "기존 데이터 가져오기" | 사용자 혼란 최소화 |
+| D4 | ✅ **결정(2026-12-19): `%APPDATA%\sfeStudio`** (원본 `Documents\bcsfe`와 별개) | "기존 데이터 가져오기" 옵션 제공 | 사용자 혼란 최소화 |
 | D5 | 게임 데이터 호스트: 기본 `git.battlecatsmodding.org`, 대체 GitLab 미러 | 기본값을 GitLab 미러(이 세션에서 접근 확인)로 두고 원본도 선택 가능 | 가용성 |
 | D6 | Python 버전 | 3.12 | Windows CI 후 확정 |
 
@@ -19,15 +19,18 @@
 - [x] 기능 목록·이식 계획 → `FEATURE_MATRIX.md` (77행)
 - [x] 아키텍처 설계 → `ARCHITECTURE.md`
 - [x] 문서 체계 → `AGENTS.md`, `UPSTREAM.md`, `README.md`, `CHANGELOG.md`
-- [ ] **사용자 승인 대기**
+- [x] 사용자 승인 및 main 머지(PR #1), D1·D4 결정 반영
 
-## Phase 1 — 기반 구축
-- `pyproject.toml` 정비(스튜디오 패키지, Python ≥3.10, PySide6, 개발 의존성), ruff/pyright/pytest 설정
-- `bcsfe_studio` 골격: `paths`, `i18n`(ko/en), `service/bootstrap`(+대화형 가드), `SessionContext`(캐시 초기화)
-- MainWindow, 사이드바/페이지 전환, 디자인 토큰·다크/라이트 QSS, 위젯 기초(Card, IntFieldEditor, Toast)
-- CI 1차: ruff + pytest(Linux, offscreen) + Windows에서 import/selftest
-- **스파이크**: (a) 가드 방식 검증, (b) KR 팩 한국어 이름을 EN/JP 세이브에 적용 가능성, (c) Windows PyInstaller 최소 번들
-- 완료 기준: 앱이 빈 상태로 실행되고 페이지 전환·테마 전환 동작, 테스트 통과
+## Phase 1 — 기반 구축 (구현 완료 · Windows 미검증)
+- [x] `pyproject.toml` 정비(Python ≥3.10, PySide6, dev 의존성, ruff/pytest 설정)
+- [x] `bcsfe_studio` 골격: `paths`(%APPDATA%\\sfeStudio), `settings`, `i18n`(ko/en, 폴백), `service/bootstrap`(core 초기화+대화형 가드), `session`(캐시 초기화), `redact`(로그 마스킹), `selftest`
+- [x] MainWindow(상단 바·사이드바·상태바), 페이지 전환, 디자인 토큰 + 다크/라이트 QSS, SVG 아이콘, Card 위젯, 설정 화면(테마/언어)
+- [x] 테스트 26개(unit·contract·gui) 통과 — Linux/Python 3.13 실행. 3.10·3.12는 CI 매트릭스에서 확인 예정
+- [x] 스파이크 (a) 가드 방식: 동작 확인(입력 차단·출력 로그 우회). (c) PyInstaller onedir: **Linux에서** 빌드·`--selftest`·GUI 기동(offscreen) 성공, 214MB
+- [ ] 스파이크 (b) KR 팩 한국어 이름을 EN/JP 세이브에 적용 → Phase 3 시작 시
+- [ ] Windows: CI(`.github/workflows/ci.yml`) 첫 실행 결과 확인 (EXE 빌드·selftest·한글 경로)
+- 미구현(의도): 상단 버튼은 비활성, 대시보드는 빈 상태, 나머지 페이지는 "Phase N에서 구현" 안내 — 실제 데이터를 흉내내지 않음
+- 알려진 미완: 앱 아이콘(Phase 6), 언어 변경은 재시작 필요, DPI/한글 폰트는 Windows에서 확인 필요
 
 ## Phase 2 — MVP
 - 열기(검증·경고), 자동 백업, 저장(원자적·재검증), 다른 이름으로, 종료 시 경고

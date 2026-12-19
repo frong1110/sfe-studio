@@ -10,3 +10,9 @@ src/bcsfe/files/map_names
 pyrightconfig.json
 /test*.py
 /save.json
+
+# local caches of third-party game assets (never commit)
+/image_cache/
+/dist/
+/build/
+*.spec.bak

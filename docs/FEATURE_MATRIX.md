@@ -110,14 +110,14 @@
 | `세이브 파일 선택/최근 세이브/ADB·루트·Waydroid에서 가져오기` | `cli/save_management.py, cli/recent_saves.py, core/io/adb_handler.py` | 보류 | `save_manager` | - | Windows 사용자 대상 우선순위 낮음. ADB는 후속 단계에서 검토 |
 | `adb_push / adb_push_rerun / root_push / root_push_rerun` | `cli/save_management.py:118-217` | 보류 | `save_manager` | - | ADB(Windows 가능)만 Phase 4 이후 검토. root/Waydroid는 Windows 비대상 |
 
-## 계정/서버 (`gui/pages/account.py`) — 사용자 결정 필요
+## 계정/서버 (`gui/pages/account.py`) — Phase 4 (D1: 이식 결정, 옵트인)
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `save_upload` | `cli/save_management.py:66` | 보류 | `account` | - | 공식 서버 통신. 약관/계정 정지 위험 → 사용자 승인 후 |
-| `unban_account` | `cli/save_management.py:90` | 보류 | `account` | - | 밴 해제(서버 통신). 이용약관·윤리 검토 필요, 기본 보류 |
-| `upload_items` | `cli/save_management.py:250` | 보류 | `account` | - | 서버에 아이템 업로드. 동일 |
-| `inquiry_code / password_refresh_token` | `cli/edits/basic_items.py:321,332` | 보류 | `account` | - | 민감정보 취급: 로그 마스킹 필수. Phase 4에서 읽기 전용 표시부터 |
+| `save_upload` | `cli/save_management.py:66` | 설계 완료 | `account` | - | 공식 서버 통신. 위험 고지·동의 후 사용 |
+| `unban_account` | `cli/save_management.py:90` | 설계 완료 | `account` | - | 밴 해제(서버 통신). 위험 고지·동의 필요 |
+| `upload_items` | `cli/save_management.py:250` | 설계 완료 | `account` | - | 서버에 아이템 업로드. 동일 |
+| `inquiry_code / password_refresh_token` | `cli/edits/basic_items.py:321,332` | 설계 완료 | `account` | - | 민감정보: 로그 마스킹 필수, 기본은 가림 표시 |
 
 ## 편집기 자체 (`gui/pages/settings.py`) — Phase 2/5
 
