@@ -107,11 +107,17 @@ def test_misc_data_tab(page, win, monkeypatch):
 def test_medals_and_slots(page, win, monkeypatch):
     m = page.medals
     import time
+
+    from PySide6.QtWidgets import QApplication
     deadline = time.time() + 5
     while m.list.count() != 2 and time.time() < deadline:
-        from PySide6.QtWidgets import QApplication
         QApplication.processEvents()
     assert m.list.count() == 2 and "첫 메달" in m.list.item(0).text()
+    # a late second population (refresh after activation) would reset the check state: let it settle
+    settle = time.time() + 0.5
+    while time.time() < settle or win.tasks.busy:
+        QApplication.processEvents()
+    assert m.list.count() == 2
     m.list.item(1).setCheckState(Qt.CheckState.Checked)
     m.btn_add.click()
     assert win.ctx.misc.medals() == {2} and m.list.item(1).text().startswith("✔")

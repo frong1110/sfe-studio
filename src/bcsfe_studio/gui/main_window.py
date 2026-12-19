@@ -223,6 +223,31 @@ class MainWindow(QMainWindow):
         act(QKeySequence.StandardKey.Undo, self.undo)
         act("Ctrl+Y", self.redo)
         act("Ctrl+Shift+Z", self.redo)
+        act("Ctrl+B", self.backup_now)
+        # Ctrl+1..9 / Ctrl+0: jump to a page (sidebar order), also usable while a field has focus
+        for i, key in enumerate(NAV):
+            act(f"Ctrl+{(i + 1) % 10}", lambda _c=False, k=key: self.navigate(k))
+        self._apply_accessibility()
+
+    def _apply_accessibility(self) -> None:
+        """Tooltips with the shortcut, accessible names, and a sensible keyboard focus order."""
+        top_seq = {"open": "Ctrl+O", "save": "Ctrl+S", "save_as": "Ctrl+Shift+S",
+                   "backup": "Ctrl+B", "undo": "Ctrl+Z", "redo": "Ctrl+Y"}
+        for key, b in self.top_buttons.items():
+            name = tr(f"topbar.{key}")
+            b.setAccessibleName(name)
+            b.setToolTip(tr("shortcut.hint", name=name, keys=top_seq[key]))
+        for i, key in enumerate(NAV):
+            b = self.nav_buttons[key]
+            name = tr(f"nav.{key}")
+            b.setAccessibleName(name)
+            b.setToolTip(tr("shortcut.hint", name=name, keys=f"Ctrl+{(i + 1) % 10}"))
+        self.region_badge.setAccessibleName(tr("topbar.no_save"))
+        self.status_text.setAccessibleName(tr("status.ready"))
+        # Tab order: top bar -> sidebar (the page content follows in creation order)
+        chain = [*self.top_buttons.values(), *self.nav_buttons.values()]
+        for a, b in zip(chain, chain[1:], strict=False):
+            QWidget.setTabOrder(a, b)
 
     # --- state ----------------------------------------------------------
     def notify(self, text: str) -> None:

@@ -241,3 +241,20 @@ def test_account_page_gate_and_upload(qtbot, win, save_file, monkeypatch):
     assert page.field_edits["inquiry_code"].text() == iq
     page._disable()
     assert not page.btn_upload.isEnabled()
+
+
+def test_keyboard_shortcuts_and_accessibility(qtbot, win):
+    from PySide6.QtGui import QKeySequence
+
+    from bcsfe_studio.gui.main_window import NAV
+
+    seqs = {a.shortcut().toString(): a for a in win.actions()}
+    for i, key in enumerate(NAV):
+        a = seqs[QKeySequence(f"Ctrl+{(i + 1) % 10}").toString()]
+        a.trigger()
+        assert win.stack.currentWidget() is win.pages[key]
+        assert win.nav_buttons[key].isChecked()
+        assert f"Ctrl+{(i + 1) % 10}" in win.nav_buttons[key].toolTip()
+        assert win.nav_buttons[key].accessibleName()
+    assert "Ctrl+S" in win.top_buttons["save"].toolTip()
+    assert QKeySequence("Ctrl+B").toString() in seqs
