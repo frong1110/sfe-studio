@@ -17,6 +17,14 @@ def _change_name(key: str) -> str:
     parts = key.split(".")
     if parts[0] == "cat" and len(parts) >= 3 and parts[1].isdigit():
         return tr(f"change.cat.{parts[2]}", id=parts[1])
+    if parts[0] == "story" and len(parts) >= 3 and parts[1].isdigit():
+        what = parts[3] if len(parts) > 3 else parts[2]
+        return tr(f"change.story.{what}", ch=int(parts[1]) + 1, stage=(int(parts[2]) + 1
+                  if parts[2].isdigit() else 0))
+    if parts[0] == "story":
+        return tr(f"change.story.{parts[1]}")
+    if parts[0] == "items" and len(parts) == 3:
+        return f"{tr('items.' + parts[1])} #{parts[2]}"
     return tr(key)
 
 
