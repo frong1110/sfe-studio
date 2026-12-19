@@ -63,3 +63,24 @@ def test_cannon_edit(page, win):
     assert win.ctx.gamoto.cannons()[1] == (3, [7, 2, 1])
     g.cannon.setCurrentIndex(0)
     assert not g.btn_dev.isEnabled()
+
+
+def test_misc_data_tab(page, win, monkeypatch):
+    d = page.data
+    d.h.setValue(1)
+    d.m.setValue(2)
+    d.s.setValue(3)
+    d.btn_time.click()
+    assert win.ctx.misc.playtime() == (1, 2, 3)
+    d.seeds["rare_seed"].setValue(-1)
+    d.seeds["rare_seed"].parent().findChildren(type(d.btn_time))[0].click()
+    assert win.ctx.misc.seed("rare_seed") == 2**32 - 1
+    d.btns["fix_gamatoto"].click()
+    assert win.session.save.gamatoto.skin == 2
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.confirm", lambda *a, **k: False)
+    win.session.save.officer_pass.play_time = 60
+    d.btns["fix_officer"].click()                   # declined -> unchanged
+    assert win.session.save.officer_pass.play_time == 60
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.confirm", lambda *a, **k: True)
+    d.btns["fix_officer"].click()
+    assert win.session.save.officer_pass.play_time == 0

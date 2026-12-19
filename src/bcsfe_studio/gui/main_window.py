@@ -35,6 +35,7 @@ from bcsfe_studio.service.features.flags import FlagService
 from bcsfe_studio.service.features.gamoto import GamotoService
 from bcsfe_studio.service.features.items import ItemListService
 from bcsfe_studio.service.features.maps import MapService
+from bcsfe_studio.service.features.misc_data import MiscService
 from bcsfe_studio.service.features.scores import ScoreService
 from bcsfe_studio.service.features.special_stages import SpecialStageService
 from bcsfe_studio.service.features.story import StoryService
@@ -63,6 +64,7 @@ class MainWindow(QMainWindow):
                               SpecialStageService(session),
                               ScoreService(session),
                               GamotoService(session),
+                              MiscService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
         self.resize(1180, 760)
