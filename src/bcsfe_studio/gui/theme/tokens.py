@@ -65,6 +65,9 @@ QPushButton#navButton:checked {{ background: {p.accent}; color: {p.accent_text};
 QComboBox, QLineEdit, QSpinBox {{ background: {p.bg}; border: 1px solid {p.border}; border-radius: 8px; padding: 5px 10px; }}
 QComboBox::drop-down {{ border: none; width: 22px; }}
 QComboBox:focus, QLineEdit:focus, QSpinBox:focus {{ border: 1px solid {p.accent}; }}
+QPushButton:focus, QCheckBox:focus {{ outline: none; border: 1px solid {p.accent}; }}
+QPushButton#navButton:focus {{ border: 1px solid {p.accent}; }}
+QTabBar::tab:focus {{ border: 1px solid {p.accent}; }}
 QComboBox QAbstractItemView {{ background: {p.card}; selection-background-color: {p.accent}; }}
 QTableView, QTableWidget {{ background: {p.card}; alternate-background-color: {p.bg}; border: 1px solid {p.border};
   border-radius: 8px; gridline-color: {p.border}; selection-background-color: {p.accent};
