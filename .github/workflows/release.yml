@@ -39,6 +39,7 @@ jobs:
     name: Build + verify EXE (Windows)
     runs-on: windows-latest
     needs: verify
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,7 +47,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -e ".[dev]"
-      - run: pytest
+      - name: Tests (verbose + per-test timeout)
+        run: pytest -v --tb=short --timeout=90 -p no:cacheprovider
         env:
           QT_QPA_PLATFORM: offscreen
       - name: Build (onedir)
