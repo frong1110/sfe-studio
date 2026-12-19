@@ -106,7 +106,7 @@
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
 | `save_save / save_save_file / 문서 폴더 저장` | `cli/save_management.py:15,38` | 테스트 완료 | `gui/main_window.py`, `service/save_service.py` | `tests/unit/test_save_session.py`, `tests/gui/test_main_window.py` | 원본 `to_file`은 예외를 삼킴 → 서비스에서 원자적 저장으로 대체. '문서 폴더 저장'은 '다른 이름으로 저장'으로 대체. 저장 시 managed item 업로드 확인(`upload_items_checker`)은 서버 연동(Phase 4)에서 구현 |
-| `export_save / load_save (JSON)` | `cli/save_management.py:235,488; cli/main.py:~230` | 설계 완료 | `save_manager` | - | `to_dict/from_dict` 사용 |
+| `export_save / load_save (JSON)` | `cli/save_management.py:235,488; cli/main.py:~230` | 테스트 완료 | `gui/pages/save_manager.py`, `service/json_io.py` | `tests/unit/test_json_io.py`, `tests/gui/test_pages.py` | 인증 정보는 기본 제외(옵트인 시 경고 확인). 가져오기는 열린 세이브를 건드리지 않고 새 파일에 원자적으로 쓰며 되읽기 검증·기존 파일 백업. JSON 왕복 시 튜플→리스트 차이는 검증에서 정규화(upstream from_dict 특성). 합성 세이브만 테스트, 게임 내 동작 미확인 |
 | `convert_region / convert_version` | `cli/save_management.py:504,516` | 설계 완료 | `save_manager` | - | 위험 작업: 백업 후 실행, 경고 |
 | `세이브 파일 선택/최근 세이브/ADB·루트·Waydroid에서 가져오기` | `cli/save_management.py, cli/recent_saves.py, core/io/adb_handler.py` | 보류 | `save_manager` | - | Windows 사용자 대상 우선순위 낮음. ADB는 후속 단계에서 검토 |
 | `adb_push / adb_push_rerun / root_push / root_push_rerun` | `cli/save_management.py:118-217` | 보류 | `save_manager` | - | ADB(Windows 가능)만 Phase 4 이후 검토. root/Waydroid는 Windows 비대상 |
