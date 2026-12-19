@@ -70,3 +70,13 @@ def fake_catalog(monkeypatch):
     cat = CatCatalog(meta, True, True, False)
     monkeypatch.setattr("bcsfe_studio.gui.pages.cats.load_core_catalog", lambda _s: cat)
     return cat
+
+
+@pytest.fixture
+def item_save_file(core, tmp_path):
+    """Synthetic save with item lists (empty in a fresh SaveFile)."""
+    sf = core.SaveFile(cc=core.CountryCode("en"), gv=core.GameVersion(150000))
+    sf.catamins, sf.catseyes, sf.catfruit, sf.treasure_chests = [0] * 3, [0] * 6, [0] * 5, [0] * 4
+    p = tmp_path / "SAVE_DATA"
+    p.write_bytes(sf.to_data().data)
+    return p

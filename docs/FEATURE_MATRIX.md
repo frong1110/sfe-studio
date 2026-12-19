@@ -23,16 +23,16 @@
 | `leadership` | `cli/edits/basic_items.py:185` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | -; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
 | `100_million_tickets` | `cli/edits/basic_items.py:61` | 테스트 완료 | `gui/pages/currency.py`, `service/features/currency.py` | `tests/unit/test_currency.py`, `tests/gui/test_pages.py` | 경고 문구 유지; 서비스 규칙은 원본 소스 기준(managed item·최대값·i16/i32). 합성 세이브로만 검증 |
 | `event_tickets` | `cli/edits/event_tickets.py:35` | 설계 완료 | `currency` | - | 서버 이벤트 데이터 필요(네트워크) |
-| `treasure_chests` | `cli/edits/basic_items.py:247` | 설계 완료 | `currency` | - | - |
+| `treasure_chests` | `cli/edits/basic_items.py:247` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 재화 페이지가 아닌 '아이템 관리'에 배치. 상자 수는 세이브 기준 |
 
 ## 아이템 관리 (`gui/pages/items.py`) — Phase 4
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
 | `battle_items / battle_items_endless` | `cli/edits/basic_items.py:194,198` | 설계 완료 | `items` | - | - |
-| `catseyes` | `cli/edits/basic_items.py:224` | 설계 완료 | `items` | - | - |
-| `catfruit` | `cli/edits/basic_items.py:274` | 설계 완료 | `items` | - | 버전별 최대값 분기(old/new) |
-| `catamins` | `cli/edits/basic_items.py:202` | 설계 완료 | `items` | - | - |
+| `catseyes` | `cli/edits/basic_items.py:224` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | - |
+| `catfruit` | `cli/edits/basic_items.py:274` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | 구버전(<110400) 누적 최대값 규칙 반영 |
+| `catamins` | `cli/edits/basic_items.py:202` | 테스트 완료 | `gui/pages/items.py`, `service/features/items.py` | `tests/unit/test_items_service.py`, `tests/gui/test_items_page.py` | - |
 | `talent_orbs` | `core/game/catbase/talent_orbs.py:703` | 설계 완료 | `items` | - | core 내부에 대화형 코드 혼재 → 서비스에서 모델만 사용 |
 | `scheme_items` | `cli/edits/basic_items.py:342` | 설계 완료 | `items` | - | - |
 | `labyrinth_medals` | `cli/edits/basic_items.py:370` | 설계 완료 | `items` | - | - |

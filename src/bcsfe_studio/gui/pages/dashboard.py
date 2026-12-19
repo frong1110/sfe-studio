@@ -17,6 +17,8 @@ def _change_name(key: str) -> str:
     parts = key.split(".")
     if parts[0] == "cat" and len(parts) >= 3 and parts[1].isdigit():
         return tr(f"change.cat.{parts[2]}", id=parts[1])
+    if parts[0] == "items" and len(parts) == 3:
+        return f"{tr('items.' + parts[1])} #{parts[2]}"
     return tr(key)
 
 
