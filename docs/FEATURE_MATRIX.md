@@ -128,7 +128,7 @@
 | `update_external (업데이트·외부 locale/theme)` | `core/__init__.py:359` | 보류 | `settings` | - | PyPI 자동업데이트(`Updater`)는 EXE 환경에 부적합 → GitHub Releases 확인으로 대체 검토 |
 | `manage_game_data` | `core/__init__.py:376` | 테스트 완료 | `gui/pages/game_data_card.py`(설정), `service/game_data.py` | `tests/unit/test_game_data_service.py`, `tests/gui/test_game_data_card.py`, `tests/contract/test_game_data_integration.py`(opt-in, KR 16.0.0 실다운로드) | 목록/받기/삭제/오래된 팩 정리/세이브 버전 불일치 경고. 안전 압축 해제(data 필터)·원자적 교체. KR 외 리전 실다운로드 미실행 |
 | `locale/theme 추가·편집` | `core/io/config.py:259-466` | 보류 | `settings` | - | GUI 자체 i18n/테마 시스템으로 대체. 기존 locale은 게임 용어 참조용으로만 사용 |
-| `exit (저장 전 확인)` | `cli/main.py:266` | 설계 완료 | `main window` | - | 종료 시 미저장 경고로 구현 |
+| `exit (저장 전 확인)` | `cli/main.py:266` | 테스트 완료 | `gui/main_window.py`, `service/recovery.py` | `tests/unit/test_recovery.py`, `tests/gui/test_main_window.py` | 종료 시 미저장 확인(저장/버리기/취소), 작업 중 종료는 안내 후 거부. 원본 save.temp에 해당하는 충돌 복구 초안: 수정 5초 후 app data/recovery에 기록, 저장·버리기·정상 종료 시 삭제, 다음 실행 때 파일로 저장(검증)/백업 보관/삭제 선택. 실제 크래시 재현(프로세스 강제 종료)은 미실행 — 정상 경로와 파일 상태만 테스트 |
 
 ## 보충
 

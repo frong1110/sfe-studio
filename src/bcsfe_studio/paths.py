@@ -36,6 +36,10 @@ def backups_dir() -> Path:
     return _sub("backups")
 
 
+def recovery_dir() -> Path:
+    return _sub("recovery")
+
+
 def logs_dir() -> Path:
     return _sub("logs")
 

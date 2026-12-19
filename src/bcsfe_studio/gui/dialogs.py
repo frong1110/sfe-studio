@@ -54,3 +54,25 @@ def ask_unsaved(parent: QWidget | None) -> UnsavedChoice:
     if clicked is discard:
         return UnsavedChoice.DISCARD
     return UnsavedChoice.CANCEL
+
+
+class RecoveryChoice(Enum):
+    EXPORT = "export"
+    KEEP = "keep"
+    DELETE = "delete"
+
+
+def ask_recovery(parent: QWidget | None, original: str, when: str) -> RecoveryChoice:
+    box = QMessageBox(QMessageBox.Icon.Question, tr("recovery.title"),
+                      tr("recovery.text", name=original or "SAVE_DATA", time=when), parent=parent)
+    export = box.addButton(tr("recovery.export"), QMessageBox.ButtonRole.AcceptRole)
+    keep = box.addButton(tr("recovery.keep"), QMessageBox.ButtonRole.ActionRole)
+    delete = box.addButton(tr("recovery.delete"), QMessageBox.ButtonRole.DestructiveRole)
+    box.setDefaultButton(keep)
+    box.exec()
+    clicked = box.clickedButton()
+    if clicked is export:
+        return RecoveryChoice.EXPORT
+    if clicked is delete:
+        return RecoveryChoice.DELETE
+    return RecoveryChoice.KEEP        # closing the dialog keeps the data (backup list)

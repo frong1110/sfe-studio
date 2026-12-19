@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from __future__ import annotations
 
+import datetime
 import logging
 from pathlib import Path
 
+from PySide6.QtCore import QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QApplication,
@@ -18,10 +20,16 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from bcsfe_studio import __app_name__, __version__
+from bcsfe_studio import __app_name__, __version__, paths
 from bcsfe_studio.gui import pages as P
 from bcsfe_studio.gui.context import AppContext
-from bcsfe_studio.gui.dialogs import UnsavedChoice, ask_unsaved, show_error
+from bcsfe_studio.gui.dialogs import (
+    RecoveryChoice,
+    UnsavedChoice,
+    ask_recovery,
+    ask_unsaved,
+    show_error,
+)
 from bcsfe_studio.gui.icons import make_icon
 from bcsfe_studio.gui.tasks import TaskRunner
 from bcsfe_studio.gui.theme import build_qss, palette
@@ -43,10 +51,13 @@ from bcsfe_studio.service.features.skills import SkillService
 from bcsfe_studio.service.features.special_stages import SpecialStageService
 from bcsfe_studio.service.features.storage import StorageService
 from bcsfe_studio.service.features.story import StoryService
+from bcsfe_studio.service.recovery import RecoveryService
 from bcsfe_studio.service.session import SessionContext
 from bcsfe_studio.settings import Settings
 
 log = logging.getLogger(__name__)
+
+DRAFT_DELAY_MS = 5000      # recovery draft is written this long after the last edit
 
 NAV = ["dashboard", "currency", "cats", "stages", "treasures", "items", "misc",
        "save_manager", "settings"]
@@ -54,12 +65,18 @@ TOP = ("open", "save", "save_as", "backup", "undo", "redo")
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, settings: Settings, session: SessionContext | None = None) -> None:
+    def __init__(self, settings: Settings, session: SessionContext | None = None,
+                 recovery: RecoveryService | None = None) -> None:
         super().__init__()
         self.settings = settings
         session = session or SessionContext(
             BackupService(max_backups=int(settings.get("max_backups"))))
         self.session = session
+        self.recovery = recovery or RecoveryService(paths.recovery_dir())
+        self._draft_timer = QTimer(self)
+        self._draft_timer.setSingleShot(True)
+        self._draft_timer.setInterval(DRAFT_DELAY_MS)
+        self._draft_timer.timeout.connect(self._write_draft)
         self.tasks = TaskRunner()
         self.ctx = AppContext(session, settings, self.tasks, CurrencyService(session),
                               FlagService(session), CatService(session),
@@ -100,6 +117,7 @@ class MainWindow(QMainWindow):
         self._build_shortcuts()
 
         session.subscribe(self.refresh_all)
+        session.subscribe(self._schedule_draft)
         self.tasks.busy_changed.connect(self._busy_changed)
         self.apply_theme(settings.get("theme"))
         self.navigate("dashboard")
@@ -361,11 +379,72 @@ class MainWindow(QMainWindow):
         self.settings.set("language", code)
         self.notify(tr("settings.restart_hint"))
 
+    # --- crash recovery draft -------------------------------------------------------------------
+    def _schedule_draft(self) -> None:
+        if self.session.has_save and self.session.modified:
+            self._draft_timer.start()           # debounce: restart on every edit
+        else:
+            self._draft_timer.stop()
+            self.recovery.discard()
+
+    def _write_draft(self) -> None:
+        s = self.session
+        if not (s.has_save and s.modified):
+            return
+        if self.tasks.busy:
+            self._draft_timer.start()
+            return
+        try:
+            data = s.save.to_data().data
+        except Exception:
+            log.exception("could not serialise recovery draft")
+            return
+        self.recovery.write(data, s.path.name if s.path else "")
+
+    def check_recovery(self) -> None:
+        """Offer a draft left by a crashed session. Call once after the window is shown."""
+        draft = self.recovery.pending()
+        if draft is None:
+            return
+        when = datetime.datetime.fromtimestamp(draft.saved_at).strftime("%Y-%m-%d %H:%M:%S")
+        choice = ask_recovery(self, draft.original, when)
+        name = draft.original or "SAVE_DATA"
+        if choice is RecoveryChoice.EXPORT:
+            start = str(Path(self.settings.get("last_dir") or Path.home()) / f"{name}.recovered")
+            target_s, _ = QFileDialog.getSaveFileName(self, tr("recovery.export_title"), start)
+            if target_s:
+                try:
+                    self.recovery.export(Path(target_s))
+                except StudioError as e:
+                    show_error(self, e)
+                    self._keep_draft(name)       # damaged/unwritable: do not lose it silently
+                    return
+                self.notify(tr("recovery.exported", name=Path(target_s).name))
+                self.recovery.discard()
+                return
+            choice = RecoveryChoice.KEEP         # no target chosen: do not lose the data
+        if choice is RecoveryChoice.DELETE:
+            self.recovery.discard()
+            return
+        self._keep_draft(name)
+
+    def _keep_draft(self, name: str) -> None:
+        try:
+            info = self.session.backups.create(self.recovery.read(), "recovery", name)
+        except (StudioError, OSError, ValueError) as e:
+            log.error("could not move recovery draft to backups: %r", e)
+            return                               # leave the draft where it is
+        self.recovery.discard()
+        self.notify(tr("recovery.kept", name=info.path.name))
+
     def closeEvent(self, event) -> None:  # noqa: N802 (Qt API)
         if self.tasks.busy:
+            self.notify(tr("status.busy_close"))
             event.ignore()
             return
         if not self._resolve_unsaved():
             event.ignore()
             return
+        self._draft_timer.stop()
+        self.recovery.discard()                  # clean exit: nothing to recover
         super().closeEvent(event)

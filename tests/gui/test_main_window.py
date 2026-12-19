@@ -2,6 +2,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 from bcsfe_studio.gui.main_window import NAV
 from bcsfe_studio.settings import Settings
 
@@ -125,3 +127,66 @@ def test_close_save_choice_writes_file(qtbot, win, save_file, monkeypatch):
     assert ev.isAccepted()
     win.session.open(save_file)
     assert win.session.save.xp == 31337
+
+
+def test_draft_written_after_edit_and_removed_on_save_and_close(qtbot, win, save_file, monkeypatch):
+    from PySide6.QtGui import QCloseEvent
+
+    open_and_wait(qtbot, win, save_file)
+    assert win.recovery.pending() is None
+    win.ctx.currency.set("xp", 5)
+    assert win._draft_timer.isActive()
+    win._write_draft()                            # what the timer does after the debounce
+    d = win.recovery.pending()
+    assert d and d.original == "SAVE_DATA"
+    win.session.save_to_disk()                    # saving clears the modified flag
+    assert win.recovery.pending() is None
+    win.ctx.currency.set("xp", 6)
+    win._write_draft()
+    assert win.recovery.pending() is not None
+    monkeypatch.setattr("bcsfe_studio.gui.main_window.ask_unsaved",
+                        lambda _p: __import__("bcsfe_studio.gui.dialogs", fromlist=["x"]
+                                              ).UnsavedChoice.DISCARD)
+    win.closeEvent(QCloseEvent())
+    assert win.recovery.pending() is None         # clean exit leaves nothing behind
+
+
+def test_close_refused_while_busy_tells_user(qtbot, win, monkeypatch):
+    from PySide6.QtGui import QCloseEvent
+
+    monkeypatch.setattr(type(win.tasks), "busy", property(lambda self: True))
+    ev = QCloseEvent()
+    win.closeEvent(ev)
+    assert not ev.isAccepted()
+
+
+@pytest.mark.parametrize("choice,expect", [("export", "file"), ("keep", "backup"),
+                                           ("delete", "gone")])
+def test_check_recovery_choices(qtbot, win, core, tmp_path, monkeypatch, choice, expect):
+    from bcsfe_studio.gui.dialogs import RecoveryChoice
+
+    sf = core.SaveFile(cc=core.CountryCode("en"), gv=core.GameVersion(150000))
+    win.recovery.write(sf.to_data().data, "SAVE_DATA")
+    monkeypatch.setattr("bcsfe_studio.gui.main_window.ask_recovery",
+                        lambda *a: RecoveryChoice(choice))
+    out = tmp_path / "recovered"
+    monkeypatch.setattr("bcsfe_studio.gui.main_window.QFileDialog.getSaveFileName",
+                        lambda *a, **k: (str(out), ""))
+    win.check_recovery()
+    assert win.recovery.pending() is None
+    assert out.exists() is (expect == "file")
+    assert any(b.label == "recovery" for b in win.session.backups.list()) is (expect == "backup")
+
+
+def test_export_failure_keeps_data(qtbot, win, tmp_path, monkeypatch):
+    from bcsfe_studio.gui.dialogs import RecoveryChoice
+
+    win.recovery.write(b"garbage", "SAVE_DATA")
+    monkeypatch.setattr("bcsfe_studio.gui.main_window.ask_recovery",
+                        lambda *a: RecoveryChoice.EXPORT)
+    monkeypatch.setattr("bcsfe_studio.gui.main_window.QFileDialog.getSaveFileName",
+                        lambda *a, **k: (str(tmp_path / "o"), ""))
+    monkeypatch.setattr("bcsfe_studio.gui.main_window.show_error", lambda *a: None)
+    win.check_recovery()
+    assert not (tmp_path / "o").exists()
+    assert any(b.label == "recovery" for b in win.session.backups.list())   # not lost
