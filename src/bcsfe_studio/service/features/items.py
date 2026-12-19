@@ -47,7 +47,6 @@ def load_names(save: Any) -> dict[str, list[str]]:
     """Blocking (game data download): names per list, same length as the save's list.
     Missing data -> "#<index>" for every entry."""
     from bcsfe import core
-
     from bcsfe_studio.service.features.cats import ensure_game_data_repo
 
     try:
