@@ -22,6 +22,7 @@ from bcsfe_studio.gui.context import AppContext
 from bcsfe_studio.gui.dialogs import confirm, show_error
 from bcsfe_studio.gui.pages.base import Page
 from bcsfe_studio.gui.pages.map_widget import MapGroupWidget
+from bcsfe_studio.gui.pages.special_widgets import AkuWidget, EnigmaWidget, OutbreakWidget
 from bcsfe_studio.i18n import tr
 from bcsfe_studio.service.errors import StudioError
 from bcsfe_studio.service.features.maps import BY_KEY, GROUPS
@@ -210,25 +211,47 @@ class StagesPage(_ChapterTablePage):
         self.root.insertWidget(self.root.indexOf(self.table) + 1, self.map_widget, 1)
         self._story_widgets = [self.chapter, self.info, self.table, self.prereq,
                                self.progress_spin, *self.buttons.values()]
+        for key in ("enigma", "aku", "outbreak"):
+            self.category.addItem(tr(f"special.group.{key}"), key)
+        self.specials: dict[str, Any] = {
+            "enigma": EnigmaWidget(ctx), "aku": AkuWidget(ctx),
+            "outbreak": OutbreakWidget(ctx, lambda ch: self.stage_names(ch)),
+        }
+        for w in self.specials.values():
+            w.setVisible(False)
+            self.root.insertWidget(self.root.indexOf(self.table) + 1, w, 1)
         self.category.currentIndexChanged.connect(lambda _: self._category_changed())
 
     def _map_mode(self) -> bool:
-        return self.category.currentData() is not None
+        return self.category.currentData() in BY_KEY
+
+    def _special(self) -> Any:
+        return self.specials.get(self.category.currentData())
 
     def _category_changed(self) -> None:
-        mm = self._map_mode()
+        mm, sp = self._map_mode(), self._special()
+        story = not mm and sp is None
         for w in self._story_widgets:
-            w.setVisible(not mm)
+            w.setVisible(story)
         self.map_widget.setVisible(mm)
+        for w in self.specials.values():
+            w.setVisible(w is sp)
         if mm:
             self.hint.setVisible(False)
             self.map_widget.set_group(BY_KEY[self.category.currentData()])
+        elif sp is not None:
+            self.hint.setVisible(False)
+            sp.activated()
+            sp.refresh()
         else:
             self.refresh()
 
     def activated(self) -> None:
         if self._map_mode():
             self.map_widget.activated()
+        elif self._special() is not None:
+            super().activated()          # story names (outbreak stage labels)
+            self._special().activated()
         else:
             super().activated()
 
@@ -247,6 +270,9 @@ class StagesPage(_ChapterTablePage):
     def refresh(self) -> None:
         if self._map_mode():
             self.map_widget.refresh()
+            return
+        if self._special() is not None:
+            self._special().refresh()
             return
         super().refresh()
         has = self.ctx.session.has_save

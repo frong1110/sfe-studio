@@ -2,6 +2,8 @@
 
 BCSFE Studio의 변경 이력입니다. 원본 BCSFE의 이력은 [docs/upstream/CHANGELOG.md](docs/upstream/CHANGELOG.md)에 있습니다.
 
+- 스테이지 페이지에 에니그마 스테이지·마계편·발생 스테이지 편집 추가(합성 세이브로만 테스트)
+
 ## [Unreleased]
 
 ### 추가
