@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+import pytest
+from PySide6.QtWidgets import QFormLayout
+
+from bcsfe.core.game.gamoto.base_materials import Material
+from bcsfe.core.game.gamoto.ototo import Cannon, Cannons
+from bcsfe_studio.service.features.gamoto import GamotoCatalog
+
+from .conftest import open_and_wait
+
+
+@pytest.fixture
+def page(qtbot, win, save_file, monkeypatch):
+    cat = GamotoCatalog(
+        engineers_max=5, material_names=["철", "목재"], gamatoto_xp_needed=[100, 300, 700],
+        gamatoto_max_level=3, shrine_boundaries=[10, 30, 60],
+        cannon_names={0: "기본", 1: "슬로우"}, cannon_max={(1, 0): 20, (1, 1): 5, (1, 2): 5,
+                                                         (0, 0): 10})
+    monkeypatch.setattr("bcsfe_studio.gui.pages.misc.load_gamoto_catalog", lambda s: cat)
+    open_and_wait(qtbot, win, save_file)
+    sf = win.session.save
+    sf.ototo.base_materials.materials = [Material(0), Material(2)]
+    sf.ototo.cannons = Cannons({0: Cannon(3, [0]), 1: Cannon(0, [0, 0, 0])}, [])
+    win.navigate("misc")
+    p = win.pages["misc"]
+    qtbot.waitUntil(lambda: p.gamoto._cat_for is not None and not win.tasks.busy, timeout=8000)
+    return p
+
+
+def test_engineers_and_materials(page, win):
+    g = page.gamoto
+    assert len(g.mats) == 2 and g.mat_form.itemAt(0, QFormLayout.ItemRole.LabelRole).widget().text() == "철"
+    g.engineers.setValue(4)
+    g.btn_eng.click()
+    assert win.ctx.gamoto.engineers() == 4 and win.session.modified
+    g.mats[1].setValue(9)
+    g.mats[1].editingFinished.emit()
+    assert win.ctx.gamoto.materials() == [0, 9]
+    win.undo()
+    assert win.ctx.gamoto.materials() == [0, 2]
+
+
+def test_levels_and_shrine(page, win):
+    g = page.gamoto
+    g.g_level.setValue(3)
+    g.btn_glv.click()
+    assert win.ctx.gamoto.gamatoto_xp() == 300
+    g.s_level.setValue(2)
+    g.btn_slv.click()
+    assert win.ctx.gamoto.shrine_xp() == 10
+    g.btn_hide.click()
+    assert not win.ctx.gamoto.shrine_visible()
+
+
+def test_cannon_edit(page, win):
+    g = page.gamoto
+    g.cannon.setCurrentIndex(1)
+    assert g.cannon.currentText() == "슬로우"
+    g.parts[0].setValue(7)
+    g.parts[1].setValue(2)
+    g.parts[2].setValue(1)
+    g.btn_parts.click()
+    assert win.ctx.gamoto.cannons()[1] == (3, [7, 2, 1])
+    g.cannon.setCurrentIndex(0)
+    assert not g.btn_dev.isEnabled()

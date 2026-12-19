@@ -24,6 +24,9 @@ def _change_name(key: str) -> str:
     if parts[0] == "map" and len(parts) >= 3:
         nums = ",".join(x for x in parts[2:] if x.isdigit())
         return f"{tr('map.group.' + parts[1])} [{nums}] {parts[-1] if not parts[-1].isdigit() else ''}".strip()
+    if parts[0] == "gamoto":
+        return tr("gamoto." + {"gamatoto": "gamatoto", "shrine": "shrine", "cannon": "cannons",
+                               "material": "materials", "engineers": "engineers"}.get(parts[1], "tab"))
     if parts[0] == "scores":
         return tr(f"scores.op.{parts[1]}")
     if parts[0] == "special" and len(parts) >= 2:

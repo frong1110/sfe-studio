@@ -1,0 +1,275 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Misc page: Gamatoto / Ototo / Cat Shrine (Phase 4 slice 6). More tabs land here later."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import (
+    QComboBox,
+    QFormLayout,
+    QGroupBox,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QScrollArea,
+    QSpinBox,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+from shiboken6 import isValid
+
+from bcsfe_studio.gui.context import AppContext
+from bcsfe_studio.gui.dialogs import show_error
+from bcsfe_studio.gui.pages.base import Page
+from bcsfe_studio.i18n import tr
+from bcsfe_studio.service.errors import StudioError
+from bcsfe_studio.service.features.gamoto import GamotoCatalog, load_gamoto_catalog
+
+I32 = 2**31 - 1
+
+
+def _spin(mx: int = I32) -> QSpinBox:
+    sp = QSpinBox()
+    sp.setRange(0, mx)
+    sp.setKeyboardTracking(False)
+    return sp
+
+
+class GamotoWidget(QWidget):
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__()
+        self.ctx = ctx
+        self.svc = ctx.gamoto
+        self.cat = GamotoCatalog()
+        self._cat_for: object | None = None
+        self._loading = False
+        lay = QVBoxLayout(self)
+        self.hint = QLabel()
+        self.hint.setObjectName("muted")
+        self.hint.setWordWrap(True)
+        lay.addWidget(self.hint)
+
+        # engineers
+        self.engineers = _spin()
+        self.btn_eng = QPushButton(tr("gamoto.apply"))
+        lay.addWidget(self._group(tr("gamoto.engineers"), [self.engineers, self.btn_eng]))
+        self.btn_eng.clicked.connect(lambda: self._do(
+            tr("gamoto.engineers"), lambda: self.svc.set_engineers(self.engineers.value(),
+                                                                    self.cat)))
+        # gamatoto
+        self.g_xp, self.g_level = _spin(), _spin()
+        self.g_info = QLabel()
+        self.btn_gxp = QPushButton(tr("gamoto.apply_xp"))
+        self.btn_glv = QPushButton(tr("gamoto.apply_level"))
+        lay.addWidget(self._group(tr("gamoto.gamatoto"), [
+            QLabel("XP"), self.g_xp, self.btn_gxp, QLabel(tr("gamoto.level")), self.g_level,
+            self.btn_glv, self.g_info]))
+        self.btn_gxp.clicked.connect(lambda: self._do(
+            tr("gamoto.gamatoto"), lambda: self.svc.set_gamatoto_xp(self.g_xp.value())))
+        self.btn_glv.clicked.connect(lambda: self._do(
+            tr("gamoto.gamatoto"), lambda: self.svc.set_gamatoto_level(self.g_level.value(),
+                                                                       self.cat)))
+        # shrine
+        self.s_xp, self.s_level = _spin(), _spin()
+        self.s_info = QLabel()
+        self.btn_sxp = QPushButton(tr("gamoto.apply_xp"))
+        self.btn_slv = QPushButton(tr("gamoto.apply_level"))
+        self.btn_show = QPushButton(tr("gamoto.shrine_appear"))
+        self.btn_hide = QPushButton(tr("gamoto.shrine_disappear"))
+        lay.addWidget(self._group(tr("gamoto.shrine"), [
+            QLabel("XP"), self.s_xp, self.btn_sxp, QLabel(tr("gamoto.level")), self.s_level,
+            self.btn_slv, self.btn_show, self.btn_hide, self.s_info]))
+        self.btn_sxp.clicked.connect(lambda: self._do(
+            tr("gamoto.shrine"), lambda: self.svc.set_shrine_xp(self.s_xp.value(), self.cat)))
+        self.btn_slv.clicked.connect(lambda: self._do(
+            tr("gamoto.shrine"), lambda: self.svc.set_shrine_level(self.s_level.value(),
+                                                                   self.cat)))
+        self.btn_show.clicked.connect(lambda: self._do(
+            tr("gamoto.shrine_appear"), lambda: self.svc.set_shrine_visible(True)))
+        self.btn_hide.clicked.connect(lambda: self._do(
+            tr("gamoto.shrine_disappear"), lambda: self.svc.set_shrine_visible(False)))
+        # materials
+        self.mat_box = QGroupBox(tr("gamoto.materials"))
+        self.mat_form = QFormLayout(self.mat_box)
+        self.mats: list[QSpinBox] = []
+        lay.addWidget(self.mat_box)
+        # cannons
+        self.cannon = QComboBox()
+        self.dev = QComboBox()
+        for i, k in enumerate(("none", "foundation", "style", "effect")):
+            self.dev.addItem(tr(f"gamoto.dev.{k}"), i)
+        self.parts = [_spin(), _spin(), _spin()]
+        self.btn_dev = QPushButton(tr("gamoto.apply_dev"))
+        self.btn_parts = QPushButton(tr("gamoto.apply_levels"))
+        lay.addWidget(self._group(tr("gamoto.cannons"), [
+            self.cannon, self.dev, self.btn_dev, *self.parts, self.btn_parts]))
+        self.cannon.currentIndexChanged.connect(lambda _: self._fill_cannon())
+        self.btn_dev.clicked.connect(lambda: self._do(
+            tr("gamoto.cannons"), lambda: self.svc.set_cannon(
+                self.cannon.currentData(), self.cat, development=self.dev.currentData())))
+        self.btn_parts.clicked.connect(lambda: self._do(
+            tr("gamoto.cannons"), lambda: self.svc.set_cannon(
+                self.cannon.currentData(), self.cat,
+                levels=[p.value() for p in self.parts if p.isEnabled()])))
+        lay.addStretch(1)
+
+    @staticmethod
+    def _group(title: str, widgets: list[QWidget]) -> QGroupBox:
+        box = QGroupBox(title)
+        row = QHBoxLayout(box)
+        for w in widgets:
+            row.addWidget(w)
+        row.addStretch(1)
+        return box
+
+    # --- actions -------------------------------------------------------------------------
+    def _do(self, label: str, fn: Callable[[], int]) -> None:
+        try:
+            n = fn()
+        except StudioError as e:
+            show_error(self, e)
+            return
+        self.ctx.notify(tr("story.done", action=label, n=n) if n
+                        else tr("story.nochange", action=label))
+        self.refresh()
+
+    def _mat_commit(self, i: int, sp: QSpinBox) -> None:
+        self._do(tr("gamoto.materials"), lambda: self.svc.set_materials({i: sp.value()}))
+
+    def activated(self) -> None:
+        s = self.ctx.session
+        if not s.has_save or self._loading or self._cat_for is s.opened:
+            return
+        opened, save = s.opened, s.save
+        self._loading = True
+
+        def finish(cat: GamotoCatalog | None) -> None:
+            if not isValid(self):
+                return
+            self._loading = False
+            if self.ctx.session.opened is not opened:
+                return
+            self._cat_for = opened
+            if cat is not None:
+                self.cat = cat
+            self.refresh()
+
+        if not self.ctx.tasks.run("gamoto.catalog", lambda: load_gamoto_catalog(save),
+                                  finish, lambda _e: finish(None)):
+            self._loading = False
+            QTimer.singleShot(300, self.activated)
+
+    def refresh(self) -> None:
+        has = self.ctx.session.has_save
+        self.setEnabled(has)
+        if not has:
+            self.hint.setText(tr("story.no_save"))
+            return
+        loaded = self._cat_for is self.ctx.session.opened
+        self.hint.setText("" if loaded and self.cat.gamatoto_xp_needed else tr("gamoto.hint"))
+        self.hint.setVisible(bool(self.hint.text()))
+        svc, cat = self.svc, self.cat
+        self.engineers.setRange(0, svc.engineers_limit(cat))
+        self.engineers.setValue(svc.engineers())
+        xp = svc.gamatoto_xp()
+        self.g_xp.setValue(xp)
+        gl = svc.gamatoto_level(xp, cat)
+        self.g_level.setRange(1, max(1, cat.gamatoto_max_level or 1))
+        self.g_level.setValue(gl or 1)
+        self.g_info.setText(tr("gamoto.cur_level", level=gl) if gl else "")
+        for w in (self.g_level, self.btn_glv):
+            w.setEnabled(gl is not None)
+        sxp = svc.shrine_xp()
+        self.s_xp.setValue(sxp)
+        sl = svc.shrine_level(sxp, cat)
+        self.s_level.setRange(1, max(1, len(cat.shrine_boundaries or [])))
+        self.s_level.setValue(sl or 1)
+        self.s_info.setText(
+            (tr("gamoto.cur_level", level=sl) if sl else "") + " · "
+            + tr("gamoto.shrine_visible" if svc.shrine_visible() else "gamoto.shrine_hidden"))
+        for w in (self.s_level, self.btn_slv):
+            w.setEnabled(sl is not None)
+        self._fill_materials()
+        self._fill_cannons()
+
+    def _fill_materials(self) -> None:
+        vals = self.svc.materials()
+        if len(self.mats) != len(vals):
+            while self.mat_form.rowCount():
+                self.mat_form.removeRow(0)
+            self.mats = []
+            mx = self.svc._i32("base_materials")
+            for i in range(len(vals)):
+                sp = _spin(mx)
+                sp.editingFinished.connect(lambda i=i, sp=sp: self._mat_commit(i, sp))
+                self.mat_form.addRow(self._mat_name(i), sp)
+                self.mats.append(sp)
+        for i, v in enumerate(vals):
+            self.mats[i].setValue(v)
+            lab = self.mat_form.itemAt(i, QFormLayout.ItemRole.LabelRole)
+            if lab is not None and lab.widget() is not None:
+                lab.widget().setText(self._mat_name(i))
+
+    def _mat_name(self, i: int) -> str:
+        n = self.cat.material_names
+        return n[i] if i < len(n) else f"#{i}"
+
+    def _fill_cannons(self) -> None:
+        cannons = self.svc.cannons()
+        cur = self.cannon.currentData()
+        self.cannon.blockSignals(True)
+        self.cannon.clear()
+        for cid in cannons:
+            self.cannon.addItem(self.cat.cannon_names.get(cid) or f"#{cid}", cid)
+        if cur in cannons:
+            self.cannon.setCurrentIndex(list(cannons).index(cur))
+        self.cannon.blockSignals(False)
+        self._fill_cannon()
+
+    def _fill_cannon(self) -> None:
+        cid = self.cannon.currentData()
+        cannons = self.svc.cannons()
+        ok = cid in cannons
+        for w in (self.cannon, self.dev, self.btn_dev, self.btn_parts):
+            w.setEnabled(ok)
+        if not ok:
+            for p in self.parts:
+                p.setEnabled(False)
+            return
+        dev, levels = cannons[cid]
+        self.dev.setCurrentIndex(self.dev.findData(dev) if dev in range(4) else 0)
+        self.dev.setEnabled(cid != 0)
+        self.btn_dev.setEnabled(cid != 0)
+        names = self.cat.cannon_part_names.get(cid, [])
+        for p, sp in enumerate(self.parts):
+            has = p < len(levels)
+            sp.setEnabled(has)
+            sp.setToolTip(names[p] if p < len(names) else tr("gamoto.part", n=p + 1))
+            mx = self.cat.cannon_max.get((cid, p), 0)
+            sp.setRange(1 if p == 0 else 0, max(mx, 1 if p == 0 else 0))
+            if has:
+                sp.setValue(levels[p])
+
+
+class MiscPage(Page):
+    key = "misc"
+
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__(ctx)
+        self.tabs = QTabWidget()
+        self.gamoto = GamotoWidget(ctx)
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setWidget(self.gamoto)
+        self.tabs.addTab(area, tr("gamoto.tab"))
+        self.root.addWidget(self.tabs, 1)
+
+    def refresh(self) -> None:
+        self.gamoto.refresh()
+
+    def activated(self) -> None:
+        self.gamoto.activated()
+

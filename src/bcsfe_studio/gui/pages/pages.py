@@ -9,21 +9,18 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel
 
 from bcsfe_studio import i18n
 from bcsfe_studio.gui.context import AppContext
-from bcsfe_studio.gui.pages.base import Page, PlaceholderPage
+from bcsfe_studio.gui.pages.base import Page
 from bcsfe_studio.gui.pages.cats import CatsPage
 from bcsfe_studio.gui.pages.currency import CurrencyPage
 from bcsfe_studio.gui.pages.dashboard import DashboardPage
 from bcsfe_studio.gui.pages.items import ItemsPage
+from bcsfe_studio.gui.pages.misc import MiscPage
 from bcsfe_studio.gui.pages.save_manager import SaveManagerPage
 from bcsfe_studio.gui.pages.story_pages import StagesPage, TreasuresPage
 from bcsfe_studio.gui.widgets.card import Card
 from bcsfe_studio.i18n import tr
 
-__all__ = ["CatsPage", "CurrencyPage", "ItemsPage", "StagesPage", "TreasuresPage", "DashboardPage", "SaveManagerPage"]
-
-
-class MiscPage(PlaceholderPage):
-    key, phase = "misc", "Phase 4"
+__all__ = ["MiscPage", "CatsPage", "CurrencyPage", "ItemsPage", "StagesPage", "TreasuresPage", "DashboardPage", "SaveManagerPage"]
 
 
 class SettingsPage(Page):

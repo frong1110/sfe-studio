@@ -77,11 +77,11 @@
 
 | 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
 |---|---|---|---|---|---|
-| `engineers` | `cli/edits/basic_items.py:346` | 설계 완료 | `gamototo` | - | - |
-| `base_materials` | `core/game/gamoto/base_materials.py:70` | 설계 완료 | `gamototo` | - | - |
-| `gamatoto_xp_level / gamatoto_helpers` | `core/game/gamoto/gamatoto.py:400,438` | 설계 완료 | `gamototo` | - | - |
-| `ototo_cat_cannon` | `core/game/gamoto/ototo.py:442` | 설계 완료 | `gamototo` | - | - |
-| `cat_shrine` | `core/game/gamoto/cat_shrine.py:135` | 설계 완료 | `gamototo` | - | - |
+| `engineers` | `cli/edits/basic_items.py:346` | 구현 완료 | `gui/pages/misc.py`, `service/features/gamoto.py` | `tests/unit/test_gamoto_service.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
+| `base_materials` | `core/game/gamoto/base_materials.py:70` | 구현 완료 | `gui/pages/misc.py`, `service/features/gamoto.py` | `tests/unit/test_gamoto_service.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
+| `gamatoto_xp_level / gamatoto_helpers` | `core/game/gamoto/gamatoto.py:400,438` | 구현 중 | `gui/pages/misc.py`, `service/features/gamoto.py` | `tests/unit/test_gamoto_service.py`, `tests/gui/test_misc_page.py` | XP/레벨만 이식. 도우미(희귀도별) 미이식 |
+| `ototo_cat_cannon` | `core/game/gamoto/ototo.py:442` | 구현 완료 | `gui/pages/misc.py`, `service/features/gamoto.py` | `tests/unit/test_gamoto_service.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
+| `cat_shrine` | `core/game/gamoto/cat_shrine.py:135` | 구현 완료 | `gui/pages/misc.py`, `service/features/gamoto.py` | `tests/unit/test_gamoto_service.py`, `tests/gui/test_misc_page.py` | 합성 세이브만 테스트 |
 
 ## 기타 게임 데이터 (`gui/pages/misc.py`) — Phase 4
 
