@@ -17,6 +17,7 @@ from bcsfe_studio.service.features.misc_data import MiscService
 from bcsfe_studio.service.features.scores import ScoreService
 from bcsfe_studio.service.features.skills import SkillService
 from bcsfe_studio.service.features.special_stages import SpecialStageService
+from bcsfe_studio.service.features.storage import StorageService
 from bcsfe_studio.service.features.story import StoryService
 from bcsfe_studio.service.session import SessionContext
 from bcsfe_studio.settings import Settings
@@ -39,5 +40,6 @@ class AppContext:
     misc: MiscService
     battle: BattleItemService
     skills: SkillService
+    storage: StorageService
     notify: Callable[[str], None]          # status-bar message
     reload_open_save: Callable[[], None]   # re-open the current file (after a restore)
