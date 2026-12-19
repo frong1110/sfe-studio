@@ -1,0 +1,135 @@
+# FEATURE_MATRIX — 기능 이식 현황
+
+> 기준 문서: 기존 BCSFE(v3.6.1) 기능과 GUI 이식 상태의 **단일 기준**. 기능 상태를 바꿀 때 이 문서만 갱신한다.
+> 근거: `src/bcsfe/cli/feature_handler.py`의 `get_features()` 전수 조사(Phase 0). 줄 번호는 분석 시점 기준이며 upstream 갱신 시 달라질 수 있다.
+> 상태: 미착수 / 설계 완료 / 구현 중 / 구현 완료 / 테스트 완료 / 보류. 테스트 열은 `-`(없음) 또는 테스트 파일.
+
+관련 GUI 모듈은 `src/bcsfe_studio/gui/pages/` 아래의 **계획**이며 아직 존재하지 않는다.
+
+
+## 재화 관리 (`gui/pages/currency.py`) — Phase 2
+
+| 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
+|---|---|---|---|---|---|
+| `catfood` | `cli/edits/basic_items.py:23` | 설계 완료 | `currency` | - | 편집 시 `BackupMetaData.add_managed_item` 기록(서버 업로드용) 재현 필요. 경고 문구 유지 |
+| `xp` | `cli/edits/basic_items.py:41` | 설계 완료 | `currency` | - | - |
+| `normal_tickets` | `cli/edits/basic_items.py:50` | 설계 완료 | `currency` | - | - |
+| `rare_tickets` | `cli/edits/basic_items.py:94` | 설계 완료 | `currency` | - | 안전 대안(rare_ticket_trade)으로 유도하는 흐름 유지; managed item 기록 |
+| `rare_ticket_trade_feature_name` | `cli/edits/rare_ticket_trade.py:9` | 설계 완료 | `currency` | - | 관련 소스 로직 분석 필요 |
+| `platinum_tickets` | `cli/edits/basic_items.py:117` | 설계 완료 | `currency` | - | managed item 기록 여부 확인 필요 |
+| `legend_tickets` | `cli/edits/basic_items.py:142` | 설계 완료 | `currency` | - | 동일 |
+| `platinum_shards` | `cli/edits/basic_items.py:161` | 설계 완료 | `currency` | - | - |
+| `np` | `cli/edits/basic_items.py:176` | 설계 완료 | `currency` | - | - |
+| `leadership` | `cli/edits/basic_items.py:185` | 설계 완료 | `currency` | - | - |
+| `100_million_tickets` | `cli/edits/basic_items.py:61` | 설계 완료 | `currency` | - | 경고 문구 유지 |
+| `event_tickets` | `cli/edits/event_tickets.py:35` | 설계 완료 | `currency` | - | 서버 이벤트 데이터 필요(네트워크) |
+| `treasure_chests` | `cli/edits/basic_items.py:247` | 설계 완료 | `currency` | - | - |
+
+## 아이템 관리 (`gui/pages/items.py`) — Phase 4
+
+| 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
+|---|---|---|---|---|---|
+| `battle_items / battle_items_endless` | `cli/edits/basic_items.py:194,198` | 설계 완료 | `items` | - | - |
+| `catseyes` | `cli/edits/basic_items.py:224` | 설계 완료 | `items` | - | - |
+| `catfruit` | `cli/edits/basic_items.py:274` | 설계 완료 | `items` | - | 버전별 최대값 분기(old/new) |
+| `catamins` | `cli/edits/basic_items.py:202` | 설계 완료 | `items` | - | - |
+| `talent_orbs` | `core/game/catbase/talent_orbs.py:703` | 설계 완료 | `items` | - | core 내부에 대화형 코드 혼재 → 서비스에서 모델만 사용 |
+| `scheme_items` | `cli/edits/basic_items.py:342` | 설계 완료 | `items` | - | - |
+| `labyrinth_medals` | `cli/edits/basic_items.py:370` | 설계 완료 | `items` | - | - |
+| `reset_golden_cat_cpus` | `cli/edits/basic_items.py:17` | 설계 완료 | `items` | - | - |
+
+## 캐릭터 관리 (`gui/pages/cats.py`) — Phase 3
+
+| 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
+|---|---|---|---|---|---|
+| `unlock_remove_cats` | `cli/edits/cat_editor.py:599` | 설계 완료 | `cats` | - | `UNLOCK_CAT_ON_EDIT`, `RESET_CAT_DATA` 설정 의미 보존 |
+| `upgrade_cats` | `cli/edits/cat_editor.py:686` | 설계 완료 | `cats` | - | `STRICT_UPGRADE` 설정 보존 |
+| `true_form_remove_form_cats / force_true_form_cats` | `cli/edits/cat_editor.py:622,670` | 설계 완료 | `cats` | - | - |
+| `fourth_form_remove_form_cats / force_fourth_form_cats` | `cli/edits/cat_editor.py:646,678` | 설계 완료 | `cats` | - | - |
+| `upgrade_talents_remove_talents_cats` | `cli/edits/cat_editor.py:694` | 설계 완료 | `cats` | - | TalentData 게임 데이터 필요 |
+| `unlock_remove_cat_guide` | `cli/edits/cat_editor.py:719` | 설계 완료 | `cats` | - | - |
+| `cats (통합 편집, SEPARATE_CAT_EDIT_OPTIONS=False 경로)` | `cli/edits/cat_editor.py (`edit_cats`)` | 설계 완료 | `cats` | - | GUI에서는 분리 방식으로 통일 예정(설계 결정 필요 시 보고) |
+| `special_skills` | `cli/edits/basic_items.py:395 / core/game/catbase/special_skill.py` | 설계 완료 | `cats` | - | - |
+| `cat_storage` | `cli/edits/storage.py` | 설계 완료 | `cats` | - | - |
+
+## 스테이지/보물 (`gui/pages/stages.py`, `treasures.py`) — Phase 4
+
+| 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
+|---|---|---|---|---|---|
+| `clear_tutorial` | `cli/edits/clear_tutorial.py:6` | 설계 완료 | `stages` | - | 로드시 자동 적용 설정 존재 |
+| `clear_story` | `core/game/map/story.py:556` | 설계 완료 | `stages` | - | - |
+| `story_treasures` | `core/game/map/story.py:908` | 설계 완료 | `treasures` | - | - |
+| `itf_timed_scores` | `core/game/map/story.py:939` | 설계 완료 | `stages` | - | - |
+| `challenge_score` | `core/game/map/challenge.py:74` | 설계 완료 | `stages` | - | - |
+| `dojo_score` | `core/game/map/dojo.py:358` | 설계 완료 | `stages` | - | - |
+| `add_enigma_stages / clear_enigma_stages` | `core/game/map/enigma.py:167, gauntlets.py:344` | 설계 완료 | `stages` | - | - |
+| `unlock_aku_realm / aku_chapters` | `cli/edits/aku_realm.py:6, core/game/map/aku.py:187` | 설계 완료 | `stages` | - | - |
+| `outbreaks` | `core/game/map/outbreaks.py:212` | 설계 완료 | `stages` | - | - |
+| `filibuster_reclearing` | `cli/edits/basic_items.py:404` | 설계 완료 | `stages` | - | - |
+| `sol / event / collab` | `core/game/map/event.py:828-836` | 설계 완료 | `stages` | - | 974줄 모듈; 이벤트 스테이지 이름은 게임 데이터 |
+| `gauntlets / collab_gauntlets / behemoth_culling` | `core/game/map/gauntlets.py:329-339` | 설계 완료 | `stages` | - | - |
+| `uncanny / catamin_stages` | `core/game/map/uncanny.py:46,117` | 설계 완료 | `stages` | - | - |
+| `legend_quest` | `core/game/map/legend_quest.py:370` | 설계 완료 | `stages` | - | - |
+| `towers` | `core/game/map/tower.py:66` | 설계 완료 | `stages` | - | - |
+| `zero_legends / dojo_catclaw_championships` | `core/game/map/zero_legends.py:283,289` | 설계 완료 | `stages` | - | - |
+
+## 냥코 대전쟁 기지/가마토토 (`gui/pages/gamototo.py`) — Phase 4
+
+| 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
+|---|---|---|---|---|---|
+| `engineers` | `cli/edits/basic_items.py:346` | 설계 완료 | `gamototo` | - | - |
+| `base_materials` | `core/game/gamoto/base_materials.py:70` | 설계 완료 | `gamototo` | - | - |
+| `gamatoto_xp_level / gamatoto_helpers` | `core/game/gamoto/gamatoto.py:400,438` | 설계 완료 | `gamototo` | - | - |
+| `ototo_cat_cannon` | `core/game/gamoto/ototo.py:442` | 설계 완료 | `gamototo` | - | - |
+| `cat_shrine` | `core/game/gamoto/cat_shrine.py:135` | 설계 완료 | `gamototo` | - | - |
+
+## 기타 게임 데이터 (`gui/pages/misc.py`) — Phase 4
+
+| 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
+|---|---|---|---|---|---|
+| `rare/normal/event_gatya_seed` | `cli/edits/basic_items.py:354-362` | 설계 완료 | `misc` | - | 고급 항목으로 분리 표시 |
+| `unlocked_slots` | `core/game/battle/slots.py:193` | 설계 완료 | `misc` | - | - |
+| `reset_gambling_events` | `core/game/catbase/gambling.py:107` | 설계 완료 | `misc` | - | - |
+| `restart_pack` | `cli/edits/basic_items.py:315` | 설계 완료 | `misc` | - | - |
+| `playtime` | `core/game/catbase/playtime.py` | 설계 완료 | `misc` | - | - |
+| `enemy_guide` | `cli/edits/enemy_editor.py:169` | 설계 완료 | `misc` | - | - |
+| `user_rank_rewards` | `core/game/catbase/user_rank_rewards.py:267` | 설계 완료 | `misc` | - | - |
+| `gold_pass` | `core/game/catbase/nyanko_club.py:230` | 설계 완료 | `misc` | - | - |
+| `medals` | `core/game/catbase/medals.py:91` | 설계 완료 | `misc` | - | - |
+| `missions` | `core/game/catbase/mission.py:202` | 설계 완료 | `misc` | - | - |
+| `unlock_equip_menu` | `cli/edits/basic_items.py:399` | 설계 완료 | `misc` | - | - |
+| `fix_gamatoto_crash / fix_ototo_crash / fix_time_errors / fix_officer_pass_crash` | `cli/edits/fixes.py:9-22, core/game/catbase/officer_pass.py:75` | 설계 완료 | `misc (복구 도구)` | - | - |
+
+## 세이브 관리 (`gui/pages/save_manager.py`) — Phase 2
+
+| 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
+|---|---|---|---|---|---|
+| `save_save / save_save_file / 문서 폴더 저장` | `cli/save_management.py:15,38` | 설계 완료 | `save_manager` | - | 원본 `to_file`은 예외를 삼킴 → 서비스에서 원자적 저장으로 대체(수정 내역 기록) |
+| `export_save / load_save (JSON)` | `cli/save_management.py:235,488; cli/main.py:~230` | 설계 완료 | `save_manager` | - | `to_dict/from_dict` 사용 |
+| `convert_region / convert_version` | `cli/save_management.py:504,516` | 설계 완료 | `save_manager` | - | 위험 작업: 백업 후 실행, 경고 |
+| `세이브 파일 선택/최근 세이브/ADB·루트·Waydroid에서 가져오기` | `cli/save_management.py, cli/recent_saves.py, core/io/adb_handler.py` | 보류 | `save_manager` | - | Windows 사용자 대상 우선순위 낮음. ADB는 후속 단계에서 검토 |
+| `adb_push / adb_push_rerun / root_push / root_push_rerun` | `cli/save_management.py:118-217` | 보류 | `save_manager` | - | ADB(Windows 가능)만 Phase 4 이후 검토. root/Waydroid는 Windows 비대상 |
+
+## 계정/서버 (`gui/pages/account.py`) — 사용자 결정 필요
+
+| 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
+|---|---|---|---|---|---|
+| `save_upload` | `cli/save_management.py:66` | 보류 | `account` | - | 공식 서버 통신. 약관/계정 정지 위험 → 사용자 승인 후 |
+| `unban_account` | `cli/save_management.py:90` | 보류 | `account` | - | 밴 해제(서버 통신). 이용약관·윤리 검토 필요, 기본 보류 |
+| `upload_items` | `cli/save_management.py:250` | 보류 | `account` | - | 서버에 아이템 업로드. 동일 |
+| `inquiry_code / password_refresh_token` | `cli/edits/basic_items.py:321,332` | 보류 | `account` | - | 민감정보 취급: 로그 마스킹 필수. Phase 4에서 읽기 전용 표시부터 |
+
+## 편집기 자체 (`gui/pages/settings.py`) — Phase 2/5
+
+| 기존 기능명 | 원본 코드 위치 | GUI 이식 상태 | 관련 GUI 모듈 | 테스트 | 남은 문제 |
+|---|---|---|---|---|---|
+| `config (21개 ConfigKey)` | `core/io/config.py:469` | 설계 완료 | `settings` | - | 설정 UI로 전부 노출; GUI 전용 설정은 별도 파일 |
+| `update_external (업데이트·외부 locale/theme)` | `core/__init__.py:359` | 보류 | `settings` | - | PyPI 자동업데이트(`Updater`)는 EXE 환경에 부적합 → GitHub Releases 확인으로 대체 검토 |
+| `manage_game_data` | `core/__init__.py:376` | 설계 완료 | `settings` | - | 게임 데이터 다운로드/삭제 UI |
+| `locale/theme 추가·편집` | `core/io/config.py:259-466` | 보류 | `settings` | - | GUI 자체 i18n/테마 시스템으로 대체. 기존 locale은 게임 용어 참조용으로만 사용 |
+| `exit (저장 전 확인)` | `cli/main.py:266` | 설계 완료 | `main window` | - | 종료 시 미저장 경고로 구현 |
+
+## 보충
+
+- 카테고리 재매핑: 원본 CLI 메뉴(save_management / items / cats_special_skills / levels / gamototo / account / gatya / fixes / other / editor)는 GUI 사이드바(대시보드 / 재화 / 캐릭터 / 스테이지 / 보물 / 아이템 / 기타 / 세이브 관리 / 설정)로 재배치한다. 근거는 docs/ARCHITECTURE.md §6.
+- 원본에 없는 GUI 신규 기능(대시보드, 변경 내역 비교, 되돌리기, 백업 복구 UI)은 `docs/ROADMAP.md`에서 추적한다.
