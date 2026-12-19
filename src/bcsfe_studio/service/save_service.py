@@ -45,17 +45,22 @@ class _EpochSafeDate:
         return (self._date - datetime.datetime(1970, 1, 1)).total_seconds()
 
 
+_DATE_FIELDS = ("date", "date_2", "date_3", "date_4")      # every `.timestamp()` in SaveFile.to_dict
+
+
 def save_to_dict(save: Any) -> dict[str, Any]:
     """`SaveFile.to_dict()` that also works for epoch-era dates on Windows."""
     try:
         return save.to_dict()
     except OSError:
-        original = save.date
-        save.date = _EpochSafeDate(original)
+        originals = {n: getattr(save, n) for n in _DATE_FIELDS if hasattr(save, n)}
+        for name, value in originals.items():
+            setattr(save, name, _EpochSafeDate(value))
         try:
             return save.to_dict()
         finally:
-            save.date = original
+            for name, value in originals.items():
+                setattr(save, name, value)
 
 
 @contextlib.contextmanager

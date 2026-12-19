@@ -138,12 +138,14 @@ def test_verification_survives_os_that_cannot_timestamp_epoch_dates(core, save_b
             raise OSError(22, "Invalid argument")
 
     save = parse_bytes(save_bytes())
-    d = save.date
-    save.date = WindowsDate(d.year, d.month, d.day, d.hour, d.minute, d.second)
+    for name in ("date", "date_2", "date_3", "date_4"):          # every date upstream timestamps
+        d = getattr(save, name)
+        setattr(save, name, WindowsDate(d.year, d.month, d.day, d.hour, d.minute, d.second))
     with pytest.raises(OSError):
         save.to_dict()                                       # the upstream behaviour we work around
-    plain = save_to_dict(save)                               # no exception, and the date is restored
-    assert isinstance(save.date, WindowsDate) and plain["date"] == 0.0
+    plain = save_to_dict(save)                               # no exception, and the dates are restored
+    assert all(isinstance(getattr(save, n), WindowsDate) for n in ("date", "date_2", "date_3", "date_4"))
+    assert plain["date"] == 0.0 and plain["date_4"] == 0.0
     import pathlib
     import tempfile
 
