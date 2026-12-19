@@ -4,18 +4,20 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
+from bcsfe_studio.gui.context import AppContext
 from bcsfe_studio.gui.theme.tokens import SPACE
 from bcsfe_studio.gui.widgets.card import Card
 from bcsfe_studio.i18n import tr
 
 
 class Page(QWidget):
-    """Base page: title + scrollable-ready vertical content area."""
+    """Base page: title + vertical content area. `refresh()` is called when state changes."""
 
     key = ""  # nav key, also i18n `nav.<key>`
 
-    def __init__(self) -> None:
+    def __init__(self, ctx: AppContext) -> None:
         super().__init__()
+        self.ctx = ctx
         self.setObjectName("page")
         self.root = QVBoxLayout(self)
         self.root.setContentsMargins(SPACE["xl"], SPACE["lg"], SPACE["xl"], SPACE["lg"])
@@ -23,6 +25,9 @@ class Page(QWidget):
         title = QLabel(tr(f"nav.{self.key}"))
         title.setObjectName("pageTitle")
         self.root.addWidget(title)
+
+    def refresh(self) -> None:
+        """Re-read state from the session. Default: nothing to do."""
 
     def finish(self) -> None:
         self.root.addStretch(1)
@@ -33,8 +38,8 @@ class PlaceholderPage(Page):
 
     phase = ""
 
-    def __init__(self) -> None:
-        super().__init__()
+    def __init__(self, ctx: AppContext) -> None:
+        super().__init__(ctx)
         card = Card()
         msg = QLabel(tr("page.coming", phase=self.phase))
         msg.setObjectName("muted")

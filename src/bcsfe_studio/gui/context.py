@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Objects shared by the main window and pages."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from bcsfe_studio.gui.tasks import TaskRunner
+from bcsfe_studio.service.features.currency import CurrencyService
+from bcsfe_studio.service.features.flags import FlagService
+from bcsfe_studio.service.session import SessionContext
+from bcsfe_studio.settings import Settings
+
+
+@dataclass
+class AppContext:
+    session: SessionContext
+    settings: Settings
+    tasks: TaskRunner
+    currency: CurrencyService
+    flags: FlagService
+    notify: Callable[[str], None]          # status-bar message
+    reload_open_save: Callable[[], None]   # re-open the current file (after a restore)

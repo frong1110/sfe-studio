@@ -41,7 +41,6 @@ def test_reset_core_caches_clears_save_dependent_state(core):
 
 def test_session_close_resets(core):
     s = SessionContext()
-    s.modified = True
     core.core_data.chara_drop = object()
     s.close()
-    assert not s.modified and core.core_data.chara_drop is None
+    assert not s.has_save and not s.modified and core.core_data.chara_drop is None

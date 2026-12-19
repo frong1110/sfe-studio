@@ -8,7 +8,9 @@ from typing import Any
 
 from bcsfe_studio import paths
 
-DEFAULTS: dict[str, Any] = {"theme": "dark", "language": "ko"}
+DEFAULTS: dict[str, Any] = {"theme": "dark", "language": "ko", "max_backups": 50,
+                            "last_dir": "",
+                            "remove_ban_message_on_open": True}
 
 
 class Settings:
