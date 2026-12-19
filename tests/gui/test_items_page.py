@@ -58,3 +58,26 @@ def test_battle_items_and_golden_cpu(qtbot, win, item_save_file, no_names):
     win.session.save.golden_cpu_count = 3
     page._reset_golden()
     assert win.session.save.golden_cpu_count == 0
+
+
+def test_rare_ticket_trade(qtbot, win, item_save_file, no_names, monkeypatch):
+    from bcsfe.core.game.catbase.cat import StorageItem
+    page = show(qtbot, win, item_save_file)
+    sf = win.session.save
+    sf.cats.storage_items = [StorageItem.init() for _ in range(2)]
+    sf.rare_tickets = 0
+    page._refresh_battle()
+    page.trade_amount.setValue(3)
+    page.trade_btn.click()
+    assert sf.gatya.trade_progress == 15
+    assert (sf.cats.storage_items[0].item_type, sf.cats.storage_items[0].item_id) == (2, 1)
+    page.trade_amount.setValue(2)
+    page.trade_btn.click()                           # reuses the same slot
+    assert sf.gatya.trade_progress == 10 and sf.cats.storage_items[1].item_type == 0
+    win.undo()
+    assert sf.gatya.trade_progress == 15
+    sf.cats.storage_items = [StorageItem.init() for _ in range(1)]
+    sf.cats.storage_items[0].item_type = 1
+    monkeypatch.setattr("bcsfe_studio.gui.pages.items.show_error", lambda *a: None)
+    page.trade_btn.click()
+    assert sf.gatya.trade_progress == 15              # storage full -> unchanged
