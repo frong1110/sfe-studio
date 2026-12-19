@@ -11,10 +11,13 @@ from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMainWindow,
     QPushButton,
+    QScrollArea,
+    QSizePolicy,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -67,6 +70,15 @@ NAV = ["dashboard", "currency", "cats", "stages", "treasures", "items", "misc",
 TOP = ("open", "save", "save_as", "backup", "undo", "redo")
 
 
+def fit_to_screen(size: tuple[int, int], avail: tuple[int, int] | None,
+                  margin: float = 0.95) -> tuple[int, int]:
+    """Never ask for a window bigger than the usable screen (e.g. 1366x768 at 150% scaling is
+    only 910x512 logical pixels)."""
+    if not avail:
+        return size
+    return (min(size[0], int(avail[0] * margin)), min(size[1], int(avail[1] * margin)))
+
+
 class MainWindow(QMainWindow):
     def __init__(self, settings: Settings, session: SessionContext | None = None,
                  recovery: RecoveryService | None = None) -> None:
@@ -99,8 +111,10 @@ class MainWindow(QMainWindow):
                               EventTicketService(session),
                               notify=self.notify, reload_open_save=self._reload)
         self.setWindowTitle(__app_name__)
-        self.resize(1180, 760)
-        self.setMinimumSize(860, 560)
+        avail = self._available_size()
+        w, h = fit_to_screen((1180, 760), avail)
+        self.setMinimumSize(*fit_to_screen((860, 560), avail))
+        self.resize(w, h)
 
         central = QWidget()
         outer = QVBoxLayout(central)
@@ -114,6 +128,7 @@ class MainWindow(QMainWindow):
         mid.setSpacing(0)
         mid.addWidget(self._build_sidebar())
         self.stack = QStackedWidget()
+        self._wrappers: dict[str, QScrollArea] = {}
         self.pages: dict[str, P.Page] = {}
         self._add_pages()
         mid.addWidget(self.stack, 1)
@@ -137,6 +152,7 @@ class MainWindow(QMainWindow):
         lay.setContentsMargins(SPACE["md"], SPACE["sm"], SPACE["md"], SPACE["sm"])
         title = QLabel(__app_name__)
         title.setObjectName("appTitle")
+        title.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Preferred)
         lay.addWidget(title)
         lay.addSpacing(SPACE["lg"])
         self.top_buttons: dict[str, QPushButton] = {}
@@ -144,6 +160,7 @@ class MainWindow(QMainWindow):
             b = QPushButton(tr(f"topbar.{key}"))
             if key == "open":
                 b.setObjectName("primary")
+            b.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)   # never clip labels
             self.top_buttons[key] = b
             lay.addWidget(b)
             if key == "backup":
@@ -157,6 +174,7 @@ class MainWindow(QMainWindow):
         lay.addStretch(1)
         self.region_badge = QLabel(tr("topbar.no_save"))
         self.region_badge.setObjectName("badge")
+        self.region_badge.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         lay.addWidget(self.region_badge)
         self.modified_badge = QLabel(tr("topbar.modified"))
         self.modified_badge.setObjectName("badgeWarn")
@@ -208,7 +226,14 @@ class MainWindow(QMainWindow):
             P.SettingsPage(c, self._set_theme, self._set_language),
         ):
             self.pages[page.key] = page
-            self.stack.addWidget(page)
+            # Pages are scrolled, not squeezed: a page's content may be wider/taller than a small
+            # window (or a 150% scaled laptop screen) and must never dictate the window's minimum size.
+            wrap = QScrollArea()
+            wrap.setWidgetResizable(True)
+            wrap.setFrameShape(QFrame.Shape.NoFrame)
+            wrap.setWidget(page)
+            self._wrappers[page.key] = wrap
+            self.stack.addWidget(wrap)
 
     def _build_shortcuts(self) -> None:
         def act(seq: str | QKeySequence.StandardKey, fn) -> None:
@@ -379,8 +404,42 @@ class MainWindow(QMainWindow):
     def navigate(self, key: str) -> None:
         self.pages[key].refresh()
         self.pages[key].activated()
-        self.stack.setCurrentWidget(self.pages[key])
+        self.stack.setCurrentWidget(self._wrappers[key])
         self.nav_buttons[key].setChecked(True)
+
+    @staticmethod
+    def _available_size() -> tuple[int, int] | None:
+        screen = QApplication.primaryScreen()
+        if screen is None:
+            return None
+        g = screen.availableGeometry()
+        return g.width(), g.height()
+
+    COMPACT_BELOW = 1000      # logical px: below this the top bar shows icons only
+
+    def resizeEvent(self, e) -> None:  # noqa: N802
+        super().resizeEvent(e)
+        self._set_compact(self.width() < self.COMPACT_BELOW)
+
+    def _set_compact(self, compact: bool) -> None:
+        if compact == getattr(self, "_compact", None):
+            return
+        self._compact = compact
+        for key, b in self.top_buttons.items():
+            b.setText("" if compact else tr(f"topbar.{key}"))
+        self._fit_topbar()
+
+    def _fit_topbar(self) -> None:
+        for b in self.top_buttons.values():       # sizeHint ignores the icon until the QSS is applied
+            b.setMinimumWidth(0)
+            b.setMinimumWidth(b.sizeHint().width() + 8)
+
+    def _fit_sidebar(self) -> None:
+        """Wide enough for the longest label at the current font/scale (translations differ)."""
+        need = max(b.sizeHint().width() for b in self.nav_buttons.values())
+        side = self.nav_buttons[NAV[0]].parentWidget()
+        if side is not None:
+            side.setFixedWidth(max(210, need + 2 * SPACE["sm"] + 4))
 
     def apply_theme(self, name: str) -> None:
         self._theme = name
@@ -389,6 +448,8 @@ class MainWindow(QMainWindow):
             app.setStyleSheet(build_qss(palette(name)))
         self._refresh_nav_icons()
         self._refresh_top_icons()
+        self._fit_sidebar()
+        self._fit_topbar()
 
     def _refresh_nav_icons(self) -> None:
         p = palette(getattr(self, "_theme", "dark"))

@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QByteArray, Qt
-from PySide6.QtGui import QIcon, QImage, QPainter, QPixmap
+from PySide6.QtGui import QGuiApplication, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
 _P = {
@@ -27,12 +27,21 @@ _P = {
 }
 
 
+def icon_scale() -> int:
+    """Render icons at the screen's pixel ratio (at least 2x) so they stay crisp at 150-300%."""
+    import math
+
+    screen = QGuiApplication.primaryScreen()
+    ratio = screen.devicePixelRatio() if screen is not None else 1.0
+    return max(2, math.ceil(ratio))
+
+
 def make_icon(name: str, color: str, size: int = 20) -> QIcon:
     body = _P.get(name, "")
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" '
            f'stroke="{color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{body}</svg>')
     renderer = QSvgRenderer(QByteArray(svg.encode()))
-    scale = 2  # crisp on high-DPI
+    scale = icon_scale()
     img = QImage(size * scale, size * scale, QImage.Format.Format_ARGB32_Premultiplied)
     img.fill(Qt.GlobalColor.transparent)
     painter = QPainter(img)

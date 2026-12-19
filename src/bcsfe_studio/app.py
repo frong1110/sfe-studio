@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
         return selftest.run()
 
     setup_logging()
+    from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QApplication, QMessageBox
 
     from bcsfe_studio import i18n
@@ -36,6 +37,9 @@ def main(argv: list[str] | None = None) -> int:
     from bcsfe_studio.service import bootstrap
     from bcsfe_studio.settings import Settings
 
+    # fractional Windows scaling (125%/150%) must not be rounded to 100%/200%: blurry or oversized UI
+    QApplication.setHighDpiScaleFactorRoundingPolicy(
+        Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication([sys.argv[0], *argv])
     settings = Settings()
     i18n.set_language(settings.get("language"))

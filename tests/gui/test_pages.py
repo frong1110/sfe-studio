@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 from pathlib import Path
 
+import pytest
+
 from bcsfe_studio.service.features.currency import SPECS
 
 from .conftest import open_and_wait
@@ -252,9 +254,58 @@ def test_keyboard_shortcuts_and_accessibility(qtbot, win):
     for i, key in enumerate(NAV):
         a = seqs[QKeySequence(f"Ctrl+{(i + 1) % 10}").toString()]
         a.trigger()
-        assert win.stack.currentWidget() is win.pages[key]
+        assert win.stack.currentWidget().widget() is win.pages[key]
         assert win.nav_buttons[key].isChecked()
         assert f"Ctrl+{(i + 1) % 10}" in win.nav_buttons[key].toolTip()
         assert win.nav_buttons[key].accessibleName()
     assert "Ctrl+S" in win.top_buttons["save"].toolTip()
     assert QKeySequence("Ctrl+B").toString() in seqs
+
+
+def test_window_fits_small_screens_and_scaling():
+    from bcsfe_studio.gui.main_window import fit_to_screen
+
+    assert fit_to_screen((1180, 760), None) == (1180, 760)
+    assert fit_to_screen((1180, 760), (1920, 1040)) == (1180, 760)
+    w, h = fit_to_screen((1180, 760), (910, 512))            # 1366x768 laptop at 150%
+    assert w <= 910 and h <= 512
+    assert fit_to_screen((860, 560), (910, 512))[1] <= 512
+
+
+@pytest.mark.parametrize("point_size", [9, 14, 20])
+def test_sidebar_labels_are_not_clipped_at_large_fonts(qtbot, win, point_size):
+    from PySide6.QtGui import QFont
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance()
+    old = app.font()
+    f = QFont(old)
+    f.setPointSize(point_size)
+    app.setFont(f)
+    try:
+        win.apply_theme("dark")
+        win.show()
+        qtbot.wait(50)
+        side = win.nav_buttons["dashboard"].parentWidget()
+        for b in win.nav_buttons.values():
+            assert b.sizeHint().width() <= side.width(), (point_size, b.text())
+    finally:
+        app.setFont(old)
+
+
+def test_icons_render_at_screen_ratio(core):
+    from bcsfe_studio.gui.icons import icon_scale, make_icon
+
+    assert icon_scale() >= 2
+    assert not make_icon("account", "#fff").isNull()
+
+
+def test_page_content_never_dictates_the_window_minimum_size(qtbot, win):
+    """Wide pages scroll; they must not force the window past its (screen-clamped) minimum."""
+    win.resize(win.minimumSize())
+    win.show()
+    for key in win.pages:
+        win.navigate(key)
+        qtbot.wait(20)
+        assert win.minimumSizeHint().width() <= 860, key
+        assert win.width() <= 860, key
